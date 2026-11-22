@@ -13,7 +13,8 @@ export type WeeklyBench = { id: string; name: string | null; place: string | nul
 export type FeedCursor = { createdAt: string; id: string };
 export type FeedScope = "all" | "following";
 export type FeedPage = { entries: FeedEntry[]; personalized: boolean; nextCursor: FeedCursor | null };
-export type ActivityFeed = FeedPage & { weeklyBench: WeeklyBench | null };
+/** `generatedAt` anchors the today/week/earlier grouping, so hydration matches the server render. */
+export type ActivityFeed = FeedPage & { weeklyBench: WeeklyBench | null; generatedAt: number };
 
 export function groupFeed(entries: FeedEntry[], now = Date.now()) {
   const day = 86_400_000;

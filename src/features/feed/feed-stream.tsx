@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { CheckCircle2, ChevronDown, HeartHandshake, MessageCircleHeart, Pencil, Plus, Star, XCircle } from "lucide-react";
 import { getFeedPage } from "@/app/actions/feed";
-import { groupBenchActivity, groupFeed, type FeedEntry, type FeedPage, type FeedScope } from "./model";
+import { groupBenchActivity, groupFeed, type ActivityFeed, type FeedEntry, type FeedScope } from "./model";
 import { TrailAvatar } from "@/features/account/components/trail-avatar";
 import { SourceReturnLink } from "@/components/source-return-link";
 
@@ -23,7 +23,7 @@ const eventIcons = {
 
 const eventPriority: FeedEntry["kind"][] = ["moment", "added", "rated", "care", "confirmed", "edited", "missing"];
 
-export function FeedStream({ initial, scope }: { initial: FeedPage; scope: FeedScope }) {
+export function FeedStream({ initial, scope }: { initial: ActivityFeed; scope: FeedScope }) {
   const t = useTranslations();
   const [entries, setEntries] = useState(initial.entries);
   const [cursor, setCursor] = useState(initial.nextCursor);
@@ -39,7 +39,7 @@ export function FeedStream({ initial, scope }: { initial: FeedPage; scope: FeedS
       setAnnouncement(t("feed.stream.loaded", {count: page.entries.length}));
     } catch { setError(t("feed.stream.failed")); }
   });
-  const periods = groupFeed(entries);
+  const periods = groupFeed(entries, initial.generatedAt);
   return <div aria-busy={pending}>
     {periods.map((period) => <section className="feed-period" key={period.key} aria-labelledby={`feed-period-${period.key}`}>
       <header className="feed-period-heading"><h2 id={`feed-period-${period.key}`}>{t(`feed.stream.period.${period.key}`)}</h2></header>

@@ -7,7 +7,7 @@ import { getCurrentUser } from "@/lib/security";
 export type { FeedEntry } from "@/features/feed/model";
 
 export async function getActivityFeed(limit = 48, scope: FeedScope = "all"): Promise<ActivityFeed> {
-  return { ...await getFeedPage(null, limit, scope), weeklyBench: weeklyBench() };
+  return { ...await getFeedPage(null, limit, scope), weeklyBench: weeklyBench(), generatedAt: Date.now() };
 }
 
 export async function getFeedPage(cursor: FeedCursor | null = null, limit = 48, scope: FeedScope = "all"): Promise<FeedPage> {
