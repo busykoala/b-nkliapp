@@ -189,9 +189,16 @@ export async function planJourney(query: JourneyQuery, destination: JourneyPoint
   const signal = controller.signal;
   const options: JourneyOption[] = [];
   let partial = false;
-  const result = (): JourneyResult => ({ options: options.sort((a, b) => Number(b.complete && b.feasible) - Number(a.complete && a.feasible) || (query.arriveBy ? Date.parse(b.departure) - Date.parse(a.departure) : Date.parse(a.arrival) - Date.parse(b.arrival))).slice(0, 3), partial,
+  // Transfers that look tight or too short by our own estimate are only a fallback:
+  // the timetable still offers them, and an empty answer leaves people with nothing.
+  const risky: JourneyOption[] = [];
+  const signatureOf = (option: JourneyOption) => option.legs.filter((l) => l.mode !== "walk").map((l) => `${l.line}:${l.departure}:${l.from.stationId}:${l.to.stationId}`).join("|");
+  const result = (): JourneyResult => {
+    if (!options.length && risky.length) { options.push(...risky); partial = true; }
+    return { options: options.sort((a, b) => Number(b.complete && b.feasible) - Number(a.complete && a.feasible) || (query.arriveBy ? Date.parse(b.departure) - Date.parse(a.departure) : Date.parse(a.arrival) - Date.parse(b.arrival))).slice(0, 3), partial,
     fetchedAt: new Date().toISOString(), feedUpdatedAt: transitFeedDate(),
-    ...(!options.length ? { message: message("journey.result.empty") } : partial ? { message: message("journey.result.partial") } : {}) });
+    ...(!options.length ? { message: message("journey.result.empty") } : partial ? { message: message("journey.result.partial") } : {}) };
+  };
   try {
     if (query.mode === "walk") {
       const path = await walkPath(query.origin, destination, signal, query.origin.kind !== "station" || Boolean(query.destination));
@@ -225,10 +232,11 @@ export async function planJourney(query: JourneyQuery, destination: JourneyPoint
           if (signal.aborted) { partial = true; break; }
           const parsed = connectionSchema.safeParse(raw); if (!parsed.success) { partial = true; continue; }
           const option = await buildConnection(parsed.data, query, destination, a.path, b.path!, signal, `${a.point.stationId}-${b.point.stationId}-${i}`);
-          if (query.arriveBy ? Date.parse(option.arrival) > Date.parse(query.time) : Date.parse(option.departure) < Date.parse(query.time)) continue;
-          if (option.legs.some((l) => l.transfer?.tone === "insufficient" || l.transfer?.tone === "tight")) continue;
-          const signature = option.legs.filter((l) => l.mode !== "walk").map((l) => `${l.line}:${l.departure}:${l.from.stationId}:${l.to.stationId}`).join("|");
-          if (!options.some((o) => o.legs.filter((l) => l.mode !== "walk").map((l) => `${l.line}:${l.departure}:${l.from.stationId}:${l.to.stationId}`).join("|") === signature)) options.push(option);
+          // The timetable is queried with minute precision, so allow the rest of the requested minute.
+          if (query.arriveBy ? Date.parse(option.arrival) >= Date.parse(query.time) + 60000 : Date.parse(option.departure) <= Date.parse(query.time) - 60000) continue;
+          const target = option.legs.some((l) => l.transfer?.tone === "insufficient" || l.transfer?.tone === "tight") ? risky : options;
+          const signature = signatureOf(option);
+          if (!target.some((o) => signatureOf(o) === signature)) target.push(option);
           if (!option.complete || !option.feasible) partial = true;
         }
       } catch { partial = true; }

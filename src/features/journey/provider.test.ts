@@ -19,11 +19,11 @@ describe("journey providers", () => {
     expect(localStationSearch).toHaveBeenCalledWith("Bern");
   });
   it.each([
-    { speedKmh: 4.2 as const, bufferMinutes: 3 as const, delay: 0, count: 1 },
-    { speedKmh: 3 as const, bufferMinutes: 3 as const, delay: 0, count: 0 },
-    { speedKmh: 4.2 as const, bufferMinutes: 6 as const, delay: 0, count: 0 },
-    { speedKmh: 4.2 as const, bufferMinutes: 3 as const, delay: 3, count: 0 },
-  ])("applies pace $speedKmh, buffer $bufferMinutes and delay $delay to feasibility", async ({ speedKmh, bufferMinutes, delay, count }) => {
+    { speedKmh: 4.2 as const, bufferMinutes: 3 as const, delay: 0, feasible: true },
+    { speedKmh: 3 as const, bufferMinutes: 3 as const, delay: 0, feasible: false },
+    { speedKmh: 4.2 as const, bufferMinutes: 6 as const, delay: 0, feasible: false },
+    { speedKmh: 4.2 as const, bufferMinutes: 3 as const, delay: 3, feasible: false },
+  ])("applies pace $speedKmh, buffer $bufferMinutes and delay $delay to feasibility", async ({ speedKmh, bufferMinutes, delay, feasible }) => {
     const bern = { id: "8507000", name: "Bern", coordinate: { x: 46.949, y: 7.439 } };
     const spiez = { id: "8507483", name: "Spiez", coordinate: { x: 46.68644, y: 7.67957 } };
     const bus = { id: "8507484", name: "Spiez Bus", coordinate: { x: 46.685, y: 7.680 } };
@@ -41,11 +41,50 @@ describe("journey providers", () => {
     }));
     const { planJourney } = await import("@/features/journey/provider");
     const result = await planJourney({ ...query, mode: "transit", speedKmh, bufferMinutes }, destination);
-    expect(result.options).toHaveLength(count);
-    if (count) {
+    // A connection the timetable offers is never hidden: a risky transfer is flagged instead.
+    expect(result.options).toHaveLength(1);
+    expect(result.options[0].feasible).toBe(feasible);
+    expect(result.partial).toBe(!feasible);
+    if (feasible) {
       expect(result.options[0].legs[2].transfer).toMatchObject({ tone: "fits", requiredSeconds: 360, availableSeconds: 600 });
       expect(result.options[0].legs[2].platformChanges?.[0]).toEqual({key: "routing.warnings.departurePlatform", values: {actual: "B", scheduled: "A"}});
-    }
+    } else expect(["tight", "insufficient"]).toContain(result.options[0].legs[2].transfer?.tone);
+  });
+  it("prefers a feasible connection over one with a risky transfer", async () => {
+    const bern = { id: "8507000", name: "Bern", coordinate: { x: 46.949, y: 7.439 } };
+    const spiez = { id: "8507483", name: "Spiez", coordinate: { x: 46.68644, y: 7.67957 } };
+    const harbour = { id: "8507154", name: "Spiez Schiffstation", coordinate: { x: 46.688478, y: 7.689893 } };
+    const train = (departure: string, arrival: string, number: string) => ({ departure: { station: bern, departure }, arrival: { station: spiez, arrival }, journey: { category: "RE", number } });
+    const pier = { id: "8507484", name: "Spiez Bus", coordinate: { x: 46.685, y: 7.680 } };
+    const ship = (departure: string, arrival: string) => ({ departure: { station: pier, departure }, arrival: { station: harbour, arrival }, journey: { category: "BAT", number: "1" } });
+    vi.stubGlobal("fetch", vi.fn(async (input: URL, init?: RequestInit) => {
+      const url = new URL(input);
+      if (url.pathname.endsWith("locations")) return Response.json({ stations: [harbour] });
+      if (url.pathname.endsWith("connections")) return Response.json({ connections: [
+        { sections: [train("2026-09-05T08:05:00Z", "2026-09-05T08:35:00Z", "1"), ship("2026-09-05T08:36:00Z", "2026-09-05T08:45:00Z")] },
+        { sections: [train("2026-09-05T08:20:00Z", "2026-09-05T08:50:00Z", "2"), ship("2026-09-05T09:06:00Z", "2026-09-05T09:15:00Z")] },
+      ] });
+      const points = JSON.parse(String(init?.body)).points; return Response.json(walkingResponse(points, points[0][0] === 7.67957 ? 420 : 40));
+    }));
+    const { planJourney } = await import("@/features/journey/provider");
+    const result = await planJourney({ ...query, mode: "transit" }, destination);
+    expect(result.options.map((o) => o.legs.find((l) => l.mode !== "walk")?.line)).toEqual(["RE 2"]);
+    expect(result.options[0].feasible).toBe(true);
+  });
+  it("keeps a departure within the requested minute because the timetable uses whole minutes", async () => {
+    const bern = { id: "8507000", name: "Bern", coordinate: { x: 46.949, y: 7.439 } };
+    const harbour = { id: "8507154", name: "Spiez Schiffstation", coordinate: { x: 46.688478, y: 7.689893 } };
+    vi.stubGlobal("fetch", vi.fn(async (input: URL, init?: RequestInit) => {
+      const url = new URL(input);
+      if (url.pathname.endsWith("locations")) return Response.json({ stations: [harbour] });
+      if (url.pathname.endsWith("connections")) return Response.json({ connections: [{ sections: [
+        { departure: { station: bern, departure: "2026-09-05T08:00:00Z" }, arrival: { station: harbour, arrival: "2026-09-05T08:45:00Z" }, journey: { category: "RE", number: "1" } },
+      ] }] });
+      const points = JSON.parse(String(init?.body)).points; return Response.json(walkingResponse(points, 40));
+    }));
+    const { planJourney } = await import("@/features/journey/provider");
+    const result = await planJourney({ ...query, mode: "transit", time: "2026-09-05T08:00:39Z" }, destination);
+    expect(result.options).toHaveLength(1);
   });
   it("routes the Spiez station-to-harbour walk even when the timetable says duration zero", async () => {
     const bern = { id: "8507000", name: "Bern", coordinate: { x: 46.949, y: 7.439 } };
