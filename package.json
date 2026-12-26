@@ -40,7 +40,7 @@
     "@formatjs/intl-pluralrules": "^8.0.0",
     "@next/env": "16.5.3",
     "@tailwindcss/postcss": "^4.3.5",
-    "better-sqlite3": "^13.2.0",
+    "better-sqlite3": "^12.11.1",
     "daisyui": "^5.8.3",
     "lucide-react": "^1.96.0",
     "maplibre-gl": "6.23.1",
@@ -54,7 +54,7 @@
   "devDependencies": {
     "@formatjs/icu-messageformat-parser": "^3.5.23",
     "@playwright/test": "^1.66.1",
-    "@types/better-sqlite3": "^9.6.0",
+    "@types/better-sqlite3": "^7.6.13",
     "@types/geojson": "^7946.0.16",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
