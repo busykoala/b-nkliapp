@@ -93,5 +93,68 @@
       "bench": "Avec un banc pour s’arrêter un instant"
     },
     "extras": "{count, plural, one {Et encore un autre banc à découvrir en chemin.} other {Et encore # autres bancs à découvrir en chemin.}}"
+  },
+  "together": {
+    "start": "À deux : ajouter un deuxième départ",
+    "intro": "Deux points de départ, un beau chemin et assez de bancs pour les deux.",
+    "first": "Premier départ",
+    "second": "Deuxième départ",
+    "alone": "Finalement en solo",
+    "day": "Quand ?",
+    "bestDay": "Meilleur jour de la semaine à venir",
+    "duration": "Combien de temps souhaitez-vous marcher ?",
+    "durations": {
+      "short": "1–2 h",
+      "medium": "2–3 h",
+      "long": "3–4 h"
+    },
+    "steepness": "Quelle pente au maximum ?",
+    "steepnesses": {
+      "gentle": "Douce",
+      "moderate": "Modérée",
+      "steep": "Plus raide"
+    },
+    "percent": "jusqu’à {percent} %",
+    "drops": "Vertige : éviter les pentes abruptes",
+    "dropsHint": "Uniquement des chemins faciles sans pente abrupte juste à côté. Calculé à partir du modèle de terrain, non vérifié sur place.",
+    "submit": "Trouver des randonnées",
+    "update": "Actualiser les randonnées",
+    "pending": "Comparaison de la météo, des chemins et des horaires …",
+    "dirty": "Choix modifié. Les propositions correspondent encore aux réglages précédents.",
+    "failed": "Propositions indisponibles pour le moment. Veuillez patienter un instant et réessayer.",
+    "result": {
+      "title": "Vos randonnées",
+      "order": "D’abord le plus beau temps, puis des trajets courts pour les deux.",
+      "empty": "Aucune randonnée adaptée. Essayez une autre durée, une pente plus forte ou un autre jour.",
+      "noForecast": "Les prévisions météo sont indisponibles pour le moment. Veuillez réessayer plus tard.",
+      "noTimetable": "L’horaire ne répond pas complètement. Certains trajets manquent donc.",
+      "winter": "Chemin de randonnée hivernale",
+      "weather": "{weekday} {date} : {condition}",
+      "temperature": "{degrees} °C",
+      "facts": "{distance} km · env. {duration} · ↑ {ascent} m · pente maximale {slope} %",
+      "benches": "{count, plural, =0 {Aucun banc répertorié ici. Emportez un coussin !} one {Un banc vous attend en chemin.} other {# bancs vous attendent en chemin.}}",
+      "rhythm": "En moyenne une pause possible toutes les {minutes} minutes.",
+      "meeting": "Rendez-vous à {time} : {place}",
+      "end": "Arrivée : {place}",
+      "trip": "De {origin} : {departure} → {arrival} (env. {duration}, {changes, plural, =0 {direct} one {1 changement} other {# changements}})",
+      "noTrip": "De {origin} : aucune liaison trouvée avant {time}",
+      "there": "Aller",
+      "back": "Retour",
+      "thereFrom": "Aller depuis {origin}",
+      "backTo": "Retour vers {origin}",
+      "show": "Montrer sur la carte",
+      "official": "Voir le chemin sur SuisseMobile"
+    },
+    "information": "La durée correspond au temps indiqué sur les panneaux, sans pauses. Pentes et dévers sont calculés à partir de données de terrain. Vérifiez les fermetures, la neige et les conditions avant de partir ; la signalisation et la situation sur place font foi.",
+    "source": "Chemins : Office fédéral des routes, cantons, Fondation SuisseMobile. Prévisions : MétéoSuisse.",
+    "weekdays": {
+      "sunday": "Dimanche",
+      "monday": "Lundi",
+      "tuesday": "Mardi",
+      "wednesday": "Mercredi",
+      "thursday": "Jeudi",
+      "friday": "Vendredi",
+      "saturday": "Samedi"
+    }
   }
 }

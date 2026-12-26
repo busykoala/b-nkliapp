@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { getJourney } from "@/app/actions/journey";
-import { swissWallTime, swissWallTimeToIso, type JourneyLeg, type JourneyOption, type JourneyOrigin, type JourneyPoint, type JourneyResult } from "@/features/journey/model";
+import { swissWallTime, swissWallTimeToIso, type JourneyLeg, type JourneyOption, type JourneyOrigin, type JourneyResult, type ReturnJourney } from "@/features/journey/model";
 import { claimJourneyMap, journeyMapPadding, paintJourney, releaseJourneyMap, type JourneyMapOwner } from "@/features/journey/map";
 import { journeyBounds, parsePreferences, PREFERENCES_KEY, type JourneySettings } from "@/features/journey/planner";
 
@@ -19,12 +19,12 @@ export type JourneyDraftSnapshot = {
 };
 
 // Owns requests and map effects; the journal component owns rendering and focus.
-export function useJourneyPlanner(benchId: string, getMap: () => MapLibreMap | null, initial?: { origin: JourneyOrigin; destination: JourneyPoint; time: string }, draft?: JourneyDraftSnapshot | null, onSnapshot?: (draft: JourneyDraftSnapshot) => void) {
+export function useJourneyPlanner(benchId: string, getMap: () => MapLibreMap | null, initial?: ReturnJourney, draft?: JourneyDraftSnapshot | null, onSnapshot?: (draft: JourneyDraftSnapshot) => void) {
   const t = useTranslations();
   const restored = draft?.benchId === benchId ? draft : null;
   const [origin, setOrigin] = useState<JourneyOrigin | null>(restored?.origin ?? initial?.origin ?? null);
   const [settings, setSettings] = useState<JourneySettings>(() => restored?.settings ?? ({
-    ...readPreferences(), mode: "transit", timeMode: initial ? "departure" : "now", time: initial?.time ?? swissWallTime(new Date().toISOString()),
+    ...readPreferences(), mode: "transit", timeMode: initial ? initial.arriveBy ? "arrival" : "departure" : "now", time: initial?.time ?? swissWallTime(new Date().toISOString()),
   }));
   const { mode, timeMode, time, speed, buffer } = settings;
   const [result, setResult] = useState<JourneyResult | null>(restored?.result ?? null); const [selected, setSelected] = useState(restored?.selected ?? ""); const [activeLeg, setActiveLeg] = useState<string | null>(restored?.activeLeg ?? null);

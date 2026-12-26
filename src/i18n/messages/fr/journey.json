@@ -7,6 +7,7 @@
   "planner": {
     "title": "Ton chemin vers le banc",
     "return": "Ton retour",
+    "there": "Ton trajet aller",
     "resize": "Agrandir ou réduire le trajet",
     "expand": "Ouvrir en grand",
     "compact": "Vue compacte",

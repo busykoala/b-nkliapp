@@ -1,5 +1,5 @@
 import type { Map as MapLibreMap, GeoJSONSource } from "maplibre-gl";
-import type { JourneyOption } from "@/features/journey/model";
+import type { JourneyOption, JourneyPoint } from "@/features/journey/model";
 
 const layers = ["journey-bleed", "journey-transit", "journey-walk", "journey-stops", "walk-extra-benches", "walk-labels"];
 const sources = ["journey-route", "journey-points", "walk-extra-benches", "walk-labels"];
@@ -68,4 +68,14 @@ export function paintJourney(map: MapLibreMap, options: JourneyOption[], selecte
   map.addLayer({ id: "journey-walk", type: "line", source: "journey-route", filter: ["==", ["get", "mode"], "walk"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#4b704f", "line-width": 3.5, "line-dasharray": [1, 1.5], "line-opacity": ["case", ["get", "selected"], .9, .15] } }, before);
   map.addLayer({ id: "journey-stops", type: "circle", source: "journey-points", paint: { "circle-radius": 5, "circle-color": "#f7edda", "circle-stroke-color": "#825a78", "circle-stroke-width": 1.5 } }, before);
   return true;
+}
+
+export function paintWalkMarks(map: MapLibreMap, benches: JourneyPoint[], labels: { label: string; point: JourneyPoint }[]) {
+  const feature = (point: JourneyPoint, properties: GeoJSON.GeoJsonProperties = {}): GeoJSON.Feature => ({ type: "Feature", properties, geometry: { type: "Point", coordinates: [point.longitude, point.latitude] } });
+  const benchData: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: benches.map((bench) => feature(bench)) };
+  const labelData: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: labels.map(({ label, point }) => feature(point, { label })) };
+  if (map.getSource("walk-extra-benches")) (map.getSource("walk-extra-benches") as GeoJSONSource).setData(benchData);
+  else { map.addSource("walk-extra-benches", { type: "geojson", data: benchData }); map.addLayer({ id: "walk-extra-benches", type: "circle", source: "walk-extra-benches", paint: { "circle-radius": 15, "circle-color": "#71855b", "circle-opacity": .45, "circle-blur": .5 } }); }
+  if (map.getSource("walk-labels")) (map.getSource("walk-labels") as GeoJSONSource).setData(labelData);
+  else { map.addSource("walk-labels", { type: "geojson", data: labelData }); map.addLayer({ id: "walk-labels", type: "symbol", source: "walk-labels", layout: { "text-field": ["get", "label"], "text-size": 13, "text-offset": [0, 1.6] }, paint: { "text-color": "#345947", "text-halo-color": "#fff5de", "text-halo-width": 2 } }); }
 }

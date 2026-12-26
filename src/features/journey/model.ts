@@ -2,7 +2,7 @@ import type { UiMessage } from "@/i18n/message";
 /** Serializable journey model and pure calculations. No provider or database imports. */
 export type JourneyPoint = { label: string; labelKind?: "location" | "station" | "bench" | "waypoint"; latitude: number; longitude: number; stationId?: string; platform?: string };
 export type JourneyOrigin = JourneyPoint & { kind: "location" | "address" | "station" };
-export type ReturnJourney = { origin: JourneyOrigin; destination: JourneyPoint; time: string };
+export type ReturnJourney = { origin: JourneyOrigin; destination: JourneyPoint; time: string; arriveBy?: boolean };
 export type JourneyQuery = {
   benchId?: string; destination?: JourneyPoint; origin: JourneyOrigin; mode: "transit" | "walk";
   time: string; arriveBy: boolean; speedKmh: 3 | 4.2 | 5.4; bufferMinutes: 0 | 3 | 6 | 10;

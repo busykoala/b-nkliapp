@@ -36,3 +36,4 @@
   .sheet :global(.journey-controls) :global(:is(.journey-modes,.walk-options > div,.journey-pace > div,.journey-buffer > div)) { flex-wrap: wrap; }
   .sheet :global(.journey-controls) :global(:is(.walk-options,.journey-modes,.journey-pace,.journey-buffer)) button { flex: 1 1 6rem; }
 }
+.sheet :global(.walk-together) { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; margin-block: 0 1.5rem; padding: .5rem .75rem; border: 1px dashed var(--atlas-lake); border-radius: .25rem; color: var(--atlas-lake); font: 600 1rem/1.5 var(--font-body); }

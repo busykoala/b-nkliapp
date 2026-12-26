@@ -182,13 +182,15 @@
       "provides": [
         "ICON-CH1-Prognose",
         "Niederschlagsradar",
-        "Messstationen"
+        "Messstationen",
+        "Lokalprognose für die nächsten Tage"
       ],
       "license": "MeteoSchweiz Open Government Data",
       "usedBy": [
         "weather",
         "scene",
         "walk-light",
+        "hikes",
         "panorama"
       ],
       "access": "open-data"
@@ -449,16 +451,14 @@
       "url": "https://www.astra.admin.ch/de/geodaten-langsamverkehr-und-historische-verkehrswege",
       "checkUrl": "https://www.astra.admin.ch/de/geodaten-langsamverkehr-und-historische-verkehrswege",
       "provides": [
-        "Publizierte Wanderweg- und Langsamverkehrsevidenz"
+        "Signalisierte Wanderrouten und Winterwanderwege"
       ],
-      "license": "Bundesgeodaten gemäss den Nutzungsbedingungen der publizierten Ebene",
+      "license": "Opendata BY: freie Nutzung mit Quellenangabe",
       "usedBy": [
-        "source-monitoring",
-        "research"
+        "hikes",
+        "source-monitoring"
       ],
-      "access": "open-data",
-      "lifecycle": "research-only",
-      "statusNote": "Geprüft, derzeit nicht zusätzlich importiert: Die benötigten Wegmerkmale kommen bereits aus dem Fussrouting und OpenStreetMap."
+      "access": "open-data"
     },
     {
       "id": "isos",

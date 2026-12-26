@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import { benchSlots, bestDay, hikeScore, inSeason, suitsWalkers, travelScore, weatherScore, type Hike, type HikeSettings } from "./model";
+import type { DailyForecast } from "@/integrations/weather/forecast";
+import type { RestStop } from "@/features/walks/model";
+
+const stop = { stationId: "1", label: "Bern", latitude: 46.9, longitude: 7.4 };
+const hike: Hike = { id: "a", name: "Weg", winter: false, easy: true, distance: 6000, minutes: 100, ascent: 80, maxSlope: 11, dropMeters: 0, maxElevation: 600, start: stop, end: stop, forecastPoint: "1;1", url: "", line: "7.4,46.9 7.5,46.9" };
+const settings: HikeSettings = { date: null, duration: "short", steepness: "gentle", avoidDrops: false };
+const day = (date: string, condition: DailyForecast["condition"], precipitationMm = 0, temperatureMax: number | null = 15): DailyForecast => ({ date, condition, precipitationMm, temperatureMax });
+
+describe("hike filters", () => {
+  it("never offers a route steeper than the chosen limit", () => {
+    expect(suitsWalkers(hike, settings)).toBe(true);
+    expect(suitsWalkers({ ...hike, maxSlope: 13 }, settings)).toBe(false);
+    expect(suitsWalkers({ ...hike, maxSlope: 13 }, { ...settings, steepness: "moderate" })).toBe(true);
+  });
+
+  it("excludes drops and mountain paths only for people afraid of heights", () => {
+    const exposed = { ...hike, dropMeters: 10 }, mountain = { ...hike, easy: false };
+    expect([exposed, mountain].map((route) => suitsWalkers(route, settings))).toEqual([true, true]);
+    expect([exposed, mountain].map((route) => suitsWalkers(route, { ...settings, avoidDrops: true }))).toEqual([false, false]);
+  });
+
+  it("offers winter trails only in winter and other routes only without snow", () => {
+    expect(inSeason({ ...hike, winter: true }, "2027-01-10", false)).toBe(true);
+    expect(inSeason({ ...hike, winter: true }, "2027-07-10", true)).toBe(false);
+    expect(inSeason(hike, "2027-01-10", false)).toBe(false);
+  });
+});
+
+describe("hike ranking", () => {
+  it("prefers the driest and brightest day, and the earlier one when equal", () => {
+    expect(bestDay([day("2027-05-01", "rain", 6), day("2027-05-02", "clear"), day("2027-05-03", "clear")])?.date).toBe("2027-05-02");
+    expect(bestDay([])).toBeNull();
+  });
+
+  it("counts heat against a sunny day", () => {
+    expect(weatherScore(day("2027-07-01", "clear", 0, 32))).toBeLessThan(weatherScore(day("2027-07-01", "partly-cloudy", 0, 24)));
+  });
+
+  it("lets good weather outweigh a shorter trip", () => {
+    expect(hikeScore(day("2027-05-01", "clear"), [110, 100])).toBeGreaterThan(hikeScore(day("2027-05-01", "rain", 5), [20, 20], 12));
+  });
+
+  it("judges travel by the person with the longer trip", () => {
+    expect(travelScore([60, 60])).toBeGreaterThan(travelScore([10, 100]));
+    expect(travelScore([10, null])).toBe(0);
+  });
+});
+
+it("draws neighbouring benches once and keeps the last one on the trail", () => {
+  const at = (minutes: number) => ({ routeSeconds: minutes * 60 }) as RestStop;
+  expect(benchSlots([at(0), at(1), at(50), at(90)], 90, 9)).toEqual([0, 5, 8]);
+});

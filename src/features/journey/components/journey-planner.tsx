@@ -11,7 +11,7 @@ import { translateMessage } from "@/i18n/message";
 import { useEffect, useRef } from "react";
 import { ChevronDown, Footprints, MapPin, RefreshCw } from "lucide-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
-import type { JourneyOrigin, JourneyPoint } from "@/features/journey/model";
+import type { ReturnJourney } from "@/features/journey/model";
 import { RouteOpening } from "@/features/routing/components/route-opening";
 import { StartPicker } from "@/features/routing/components/start-picker";
 import { journeyClock, journeyMinutes, PACE_OPTIONS, type JourneyLeg } from "@/features/journey/model";
@@ -23,7 +23,7 @@ import { useSheetHeadingFocus } from "@/components/use-sheet-heading-focus";
 
 export type JourneyPlannerBodyProps = {
   bench: { id: string; title: string };
-  initial?: { origin: JourneyOrigin; destination: JourneyPoint; time: string };
+  initial?: ReturnJourney;
   draft?: JourneyDraftSnapshot | null;
   onSnapshot?: (draft: JourneyDraftSnapshot) => void;
   getMap: () => MapLibreMap | null;
@@ -45,7 +45,7 @@ export function JourneyPlannerBody({ bench, initial, draft, onSnapshot, getMap }
   useSheetHeadingFocus(title);
   useEffect(() => { if (result) resultSection.current?.scrollIntoView({ block: "start", behavior: "instant" }); }, [result]);
   return <>
-      <RouteOpening eyebrow={t("journey.planner.eyebrow")} title={initial ? t("journey.planner.return") : t("journey.planner.title")} titleRef={title}>
+      <RouteOpening eyebrow={t("journey.planner.eyebrow")} title={initial ? t(initial.arriveBy ? "journey.planner.there" : "journey.planner.return") : t("journey.planner.title")} titleRef={title}>
         <p className="journey-destination"><MapPin size={15} /> {bench.title || t("common.values.bench")}</p>
       </RouteOpening>
       <details className={`journey-plan-controls${result ? " has-result" : ""}`} open={!result}>

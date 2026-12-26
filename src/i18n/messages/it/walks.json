@@ -93,5 +93,68 @@
       "bench": "Con una panchina per fermarsi un momento"
     },
     "extras": "{count, plural, one {E lungo il percorso ancora un’altra panchina da scoprire.} other {E lungo il percorso ancora # altre panchine da scoprire.}}"
+  },
+  "together": {
+    "start": "In due: aggiungere una seconda partenza",
+    "intro": "Due punti di partenza, un bel sentiero e abbastanza panchine per entrambi.",
+    "first": "Prima partenza",
+    "second": "Seconda partenza",
+    "alone": "Meglio da solo",
+    "day": "Quando?",
+    "bestDay": "Giorno migliore della prossima settimana",
+    "duration": "Quanto tempo volete camminare?",
+    "durations": {
+      "short": "1–2 ore",
+      "medium": "2–3 ore",
+      "long": "3–4 ore"
+    },
+    "steepness": "Quale pendenza al massimo?",
+    "steepnesses": {
+      "gentle": "Dolce",
+      "moderate": "Moderata",
+      "steep": "Più ripida"
+    },
+    "percent": "fino al {percent}%",
+    "drops": "Vertigini: evitare i pendii ripidi",
+    "dropsHint": "Solo sentieri facili senza pendii ripidi subito accanto. Calcolato dal modello del terreno, non verificato sul posto.",
+    "submit": "Trovare escursioni",
+    "update": "Aggiornare le escursioni",
+    "pending": "Confronto di meteo, sentieri e orari …",
+    "dirty": "Scelta modificata. Le proposte valgono ancora per le impostazioni precedenti.",
+    "failed": "Proposte al momento non disponibili. Attendere un attimo e riprovare.",
+    "result": {
+      "title": "Le vostre escursioni",
+      "order": "Prima il tempo migliore, poi viaggi brevi per entrambi.",
+      "empty": "Nessuna escursione adatta. Provate un’altra durata, più pendenza o un altro giorno.",
+      "noForecast": "Le previsioni meteo non sono raggiungibili al momento. Riprovare più tardi.",
+      "noTimetable": "L’orario non risponde completamente. Alcuni viaggi quindi mancano.",
+      "winter": "Sentiero escursionistico invernale",
+      "weather": "{weekday} {date}: {condition}",
+      "temperature": "{degrees} °C",
+      "facts": "{distance} km · ca. {duration} · ↑ {ascent} m · pendenza massima {slope}%",
+      "benches": "{count, plural, =0 {Qui non è registrata nessuna panchina. Portate un cuscino!} one {Una panchina vi aspetta lungo il cammino.} other {# panchine vi aspettano lungo il cammino.}}",
+      "rhythm": "In media una pausa possibile ogni {minutes} minuti.",
+      "meeting": "Ritrovo alle {time}: {place}",
+      "end": "Arrivo: {place}",
+      "trip": "Da {origin}: {departure} → {arrival} (ca. {duration}, {changes, plural, =0 {diretto} one {1 cambio} other {# cambi}})",
+      "noTrip": "Da {origin}: nessun collegamento trovato entro le {time}",
+      "there": "Andata",
+      "back": "Ritorno",
+      "thereFrom": "Andata da {origin}",
+      "backTo": "Ritorno verso {origin}",
+      "show": "Mostrare sulla mappa",
+      "official": "Vedere il sentiero su SvizzeraMobile"
+    },
+    "information": "La durata corrisponde al tempo indicato sui cartelli, senza pause. Pendenze e pendii sono calcolati da dati del terreno. Prima di partire verificate chiusure, neve e condizioni; fanno stato la segnaletica e la situazione sul posto.",
+    "source": "Sentieri: Ufficio federale delle strade, Cantoni, Fondazione SvizzeraMobile. Previsioni: MeteoSvizzera.",
+    "weekdays": {
+      "sunday": "Domenica",
+      "monday": "Lunedì",
+      "tuesday": "Martedì",
+      "wednesday": "Mercoledì",
+      "thursday": "Giovedì",
+      "friday": "Venerdì",
+      "saturday": "Sabato"
+    }
   }
 }

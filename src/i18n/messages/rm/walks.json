@@ -93,5 +93,68 @@
       "bench": "Cun in banc per sa fermar in mument"
     },
     "extras": "{count, plural, one {E sin via anc in ulteriur banc da scuvrir.} other {E sin via anc # ulteriurs bancs da scuvrir.}}"
+  },
+  "together": {
+    "start": "En dus: agiuntar in segund punct da partenza",
+    "intro": "Dus puncts da partenza, ina bella via ed avunda bancs per tuts dus.",
+    "first": "Emprima partenza",
+    "second": "Segunda partenza",
+    "alone": "Tuttina sulet",
+    "day": "Cura?",
+    "bestDay": "Meglier di da l’emna proxima",
+    "duration": "Quant ditg vulais vus ir?",
+    "durations": {
+      "short": "1–2 uras",
+      "medium": "2–3 uras",
+      "long": "3–4 uras"
+    },
+    "steepness": "Quant stip maximalmain?",
+    "steepnesses": {
+      "gentle": "Lev",
+      "moderate": "Mesaun",
+      "steep": "Pli stip"
+    },
+    "percent": "fin {percent} %",
+    "drops": "Vertigias: evitar spundas stippas",
+    "dropsHint": "Mo vias simplas senza spunda stippa directamain dasperas. Calculà or dal model dal terren, betg controllà al lieu.",
+    "submit": "Chattar viandadas",
+    "update": "Actualisar las viandadas",
+    "pending": "L’aura, las vias e l’urari vegnan cumparegliads …",
+    "dirty": "Tscherna midada. Las propostas valan anc per ils parameters precedents.",
+    "failed": "Propostas actualmain betg disponiblas. Spetgai in mument ed empruvai anc ina giada.",
+    "result": {
+      "title": "Vossas viandadas",
+      "order": "L’emprim la pli bell’aura, lura viadis curts per tuts dus.",
+      "empty": "Chattà nagina viandada adattada. Empruvai in’autra durada, dapli pendenza u in auter di.",
+      "noForecast": "La previsiun da l’aura n’è actualmain betg cuntanschibla. Empruvai pli tard anc ina giada.",
+      "noTimetable": "L’urari na respunda betg cumplettamain. Perquai mancan tscherts viadis.",
+      "winter": "Via da viandar d’enviern",
+      "weather": "{weekday}, {date}: {condition}",
+      "temperature": "{degrees} °C",
+      "facts": "{distance} km · ca. {duration} · ↑ {ascent} m · maximalmain {slope} % stip",
+      "benches": "{count, plural, =0 {Qua n’è registrà nagin banc. Prendai cun vus in plimatsch!} one {In banc as spetga per via.} other {# bancs as spetgan per via.}}",
+      "rhythm": "En media ina pausa pussaivla mintga {minutes} minutas.",
+      "meeting": "Punct d’inscunter a las {time}: {place}",
+      "end": "Arrivada: {place}",
+      "trip": "Da {origin}: {departure} → {arrival} (ca. {duration}, {changes, plural, =0 {direct} one {1 midada} other {# midadas}})",
+      "noTrip": "Da {origin}: chattà nagina colliaziun fin a las {time}",
+      "there": "Viadi vi",
+      "back": "Viadi enavos",
+      "thereFrom": "Viadi vi da {origin}",
+      "backTo": "Viadi enavos a {origin}",
+      "show": "Mussar sin la charta",
+      "official": "Guardar la via tar SvizraMobila"
+    },
+    "information": "La durada correspunda al temp sin ils mussavias, senza pausas. Pendenzas e spundas èn calculadas or da datas dal terren. Controllai avant la partenza serradas, naiv e cundiziuns; decisivas èn la signalisaziun e la situaziun al lieu.",
+    "source": "Vias: Uffizi federal da vias, chantuns, Fundaziun SvizraMobila. Previsiun: MeteoSvizra.",
+    "weekdays": {
+      "sunday": "Dumengia",
+      "monday": "Glindesdi",
+      "tuesday": "Mardi",
+      "wednesday": "Mesemna",
+      "thursday": "Gievgia",
+      "friday": "Venderdi",
+      "saturday": "Sonda"
+    }
   }
 }

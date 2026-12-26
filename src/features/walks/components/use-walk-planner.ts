@@ -2,17 +2,19 @@
 import { pointLabel } from "@/i18n/point-label";
 import { useTranslations } from "next-intl";
 
-import { useEffect, useRef, useState, useTransition } from "react";
-import type { Map as MapLibreMap, GeoJSONSource } from "maplibre-gl";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import type { Map as MapLibreMap } from "maplibre-gl";
 import { getWalkSuggestions } from "@/app/actions/walks";
 import { saveWalkDraft } from "@/app/actions/walk-draft";
 import { summarizeJourney, swissWallTime, swissWallTimeToIso, type JourneyLeg, type JourneyOrigin, type JourneyPoint } from "@/features/journey/model";
-import { claimJourneyMap, journeyMapPadding, paintJourney, releaseJourneyMap, type JourneyMapOwner } from "@/features/journey/map";
-import { journeyBounds, parsePreferences, PREFERENCES_KEY } from "@/features/journey/planner";
+import { paintJourney, paintWalkMarks } from "@/features/journey/map";
+import { useRouteMap, type RoutePainter } from "@/features/journey/components/use-route-map";
+import { parsePreferences, PREFERENCES_KEY } from "@/features/journey/planner";
 import type { ReturnJourney } from "@/features/journey/model";
 import type { WalkDraftSnapshot, WalkQuery, WalkResult, WalkSuggestion } from "@/features/walks/model";
+import { NEW_HIKE_DRAFT } from "@/features/hikes/model";
 import { pathTimes } from "@/features/routing/walking";
-import { createSerializedSaveQueue } from "@/lib/serialized-save-queue";
+import { walkDraftSaves } from "@/features/walks/draft-saves";
 
 export function walkLegs(s: WalkSuggestion, query: WalkQuery): JourneyLeg[] {
   const times = pathTimes(s.path, query.speed);
@@ -37,44 +39,26 @@ export function useWalkPlanner(getMap: () => MapLibreMap | null, initial: WalkDr
   const [active, setActive] = useState<string | null>(null), [extras, setExtras] = useState(initial?.extras ?? false);
   const sequence = useRef(0);
   const firstSnapshot = useRef(true);
-  const saveQueue = useRef(createSerializedSaveQueue());
-  const mapOwner = useRef<JourneyMapOwner | null>(null);
   const chosen = result?.suggestions.find((s) => s.id === selected);
   useEffect(() => {
     const snapshot = { origin, settings, result, selected, extras, dirty };
     onSnapshot(snapshot);
     if (firstSnapshot.current) { firstSnapshot.current = false; return; }
     // Serialize writes so rapid option changes cannot restore an older choice.
-    saveQueue.current.enqueue(() => saveWalkDraft({ origin, settings, selected, extras, dirty }));
+    walkDraftSaves.enqueue(() => saveWalkDraft({ origin, settings, selected, extras, dirty }));
   }, [origin, settings, result, selected, extras, dirty, onSnapshot]);
   const change = (patch: Partial<typeof settings>) => { sequence.current++; setSettings((s) => ({ ...s, ...patch })); setDirty(true); };
   const chooseOrigin = (p: JourneyOrigin | null) => { sequence.current++; setOrigin(p); setDirty(true); };
-  const focus = (legs: JourneyLeg[]) => { const bounds = journeyBounds(legs), map = getMap(); if (bounds && map) map.fitBounds(bounds, { padding: journeyMapPadding(map), maxZoom: 17, duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 400 }); };
-  useEffect(() => {
-    const map = getMap(), seq = sequence;
-    const owner = map ? claimJourneyMap(map) : null;
-    mapOwner.current = owner;
-    const camera = map ? { center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() } : null;
-    return () => { seq.current++; if (map && owner && releaseJourneyMap(map, owner) && camera) map.jumpTo(camera); };
-  }, [getMap]);
-  useEffect(() => {
-    const map = getMap(); if (!map || !result || !chosen) return;
-    let painted = false;
-    const paint = () => {
-      if (painted || !map.isStyleLoaded()) return;
-      if (!mapOwner.current) return;
-      painted = paintJourney(map, result.suggestions.map((s) => summarizeJourney(s.id, walkLegs(s, result.query))), selected, active, mapOwner.current);
-      const data: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: extras || chosen.rest ? chosen.extraBenches.map((b) => ({ type: "Feature", properties: { title: pointLabel(b, t) }, geometry: { type: "Point", coordinates: [b.longitude, b.latitude] } })) : [] };
-      if (map.getSource("walk-extra-benches")) (map.getSource("walk-extra-benches") as GeoJSONSource).setData(data);
-      else { map.addSource("walk-extra-benches", { type: "geojson", data }); map.addLayer({ id: "walk-extra-benches", type: "circle", source: "walk-extra-benches", paint: { "circle-radius": 15, "circle-color": "#71855b", "circle-opacity": .45, "circle-blur": .5 } }); }
-      const labels: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [{ type: "Feature", properties: { label: result.query.shape === "loop" ? t("routing.labels.startReturn") : t("routing.labels.start") }, geometry: { type: "Point", coordinates: [result.query.origin.longitude, result.query.origin.latitude] } }, { type: "Feature", properties: { label: pointLabel(chosen.bench, t) }, geometry: { type: "Point", coordinates: [chosen.bench.longitude, chosen.bench.latitude] } }] };
-      if (map.getSource("walk-labels")) (map.getSource("walk-labels") as GeoJSONSource).setData(labels);
-      else { map.addSource("walk-labels", { type: "geojson", data: labels }); map.addLayer({ id: "walk-labels", type: "symbol", source: "walk-labels", layout: { "text-field": ["get", "label"], "text-size": 13, "text-offset": [0, 1.6] }, paint: { "text-color": "#345947", "text-halo-color": "#fff5de", "text-halo-width": 2 } }); }
-    };
-    const reload = () => { painted = false; paint(); };
-    paint(); map.on("idle", paint); map.on("style.load", reload);
-    return () => { map.off("idle", paint); map.off("style.load", reload); };
-  }, [getMap, result, chosen, selected, active, extras, t]);
+  const paint = useMemo<RoutePainter | null>(() => result && chosen ? (map, owner) => {
+    const painted = paintJourney(map, result.suggestions.map((s) => summarizeJourney(s.id, walkLegs(s, result.query))), selected, active, owner);
+    paintWalkMarks(map, extras || chosen.rest ? chosen.extraBenches : [], [
+      { label: result.query.shape === "loop" ? t("routing.labels.startReturn") : t("routing.labels.start"), point: result.query.origin },
+      { label: pointLabel(chosen.bench, t), point: chosen.bench },
+    ]);
+    return painted;
+  } : null, [result, chosen, selected, active, extras, t]);
+  const focus = useRouteMap(getMap, paint);
+  useEffect(() => { const requests = sequence; return () => { requests.current++; }; }, []);
   const submit = () => {
     if (!origin) return;
     const time = settings.time ? swissWallTimeToIso(settings.time) : new Date().toISOString();
@@ -87,7 +71,8 @@ export function useWalkPlanner(getMap: () => MapLibreMap | null, initial: WalkDr
     });
   };
   return { origin, chooseOrigin, settings, change, result, chosen, error, dirty, pending, submit, extras, toggleExtras: () => setExtras(!extras),
-    settleSaves: () => saveQueue.current.settle(),
+    planTogether: () => onSnapshot({ origin, settings, result, selected, extras, dirty, together: NEW_HIKE_DRAFT }),
+    settleSaves: () => walkDraftSaves.settle(),
     select: (s: WalkSuggestion) => { setSelected(s.id); setExtras(false); setActive(null); if (result) focus(walkLegs(s, result.query)); },
     focusLeg: (leg: JourneyLeg) => { setActive(leg.id); focus([leg]); },
     returnJourney: (): ReturnJourney | null => chosen && result ? { origin: { ...chosen.bench, kind: "address" }, destination: result.query.origin, time: swissWallTime(new Date(Date.parse(result.query.time) + chosen.durationSeconds * 1000).toISOString()) } : null,

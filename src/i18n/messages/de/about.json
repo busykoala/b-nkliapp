@@ -138,6 +138,10 @@
       "benchly-community": {
         "summary": "Beobachtungen von Menschen vor Ort",
         "description": "Menschen vor Ort bestätigen Bänkli, ergänzen Ausstattung und teilen Eindrücke. Mehrere unabhängige, aktuelle Beobachtungen stützen eine Aussage. Widersprüche bleiben erhalten und können zu einer kurzen Rückfrage führen."
+      },
+      "wanderland": {
+        "summary": "Signalisierte Wanderwege",
+        "description": "Für Wanderungen zu zweit nutzen wir die signalisierten Wanderrouten und Winterwanderwege von Bundesamt für Strassen, Kantonen und Stiftung SchweizMobil. Steigung und Abhänge neben dem Weg berechnen wir aus dem Geländemodell. Gesperrte oder verschneite Wege erkennen wir damit nicht zuverlässig."
       }
     }
   },

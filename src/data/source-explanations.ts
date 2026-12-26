@@ -12,6 +12,7 @@ export const sourceExplanations: Record<string, { summary: MessageKey; descripti
   "meteoswiss": { summary: 'about.sources.entries.meteoswiss.summary', description: 'about.sources.entries.meteoswiss.description' },
   "transport-api": { summary: 'about.sources.entries.transport-api.summary', description: 'about.sources.entries.transport-api.description' },
   "swiss-gtfs": { summary: 'about.sources.entries.swiss-gtfs.summary', description: 'about.sources.entries.swiss-gtfs.description' },
+  "wanderland": { summary: 'about.sources.entries.wanderland.summary', description: 'about.sources.entries.wanderland.description' },
   "graphhopper": { summary: 'about.sources.entries.graphhopper.summary', description: 'about.sources.entries.graphhopper.description' },
   "wikimedia-commons": { summary: 'about.sources.entries.wikimedia-commons.summary', description: 'about.sources.entries.wikimedia-commons.description' },
   "panoramax": { summary: 'about.sources.entries.panoramax.summary', description: 'about.sources.entries.panoramax.description' },

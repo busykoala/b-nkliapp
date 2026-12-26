@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 /** Playwright server preload only. Not imported by the application or production entrypoint. */
 if (process.env.BENCHLY_JOURNEY_TEST_FIXTURES === "true") {
   const originalFetch = globalThis.fetch;
@@ -15,7 +17,9 @@ if (process.env.BENCHLY_JOURNEY_TEST_FIXTURES === "true") {
         return Response.json({ stations: [end] });
       }
       if (url.pathname.endsWith("connections")) {
-        const now = Date.now();
+        // Trips planned for another day must arrive on that day.
+        const wanted = Date.parse(`${url.searchParams.get("date")}T${url.searchParams.get("time")}:00Z`) - 3 * 3_600_000;
+        const now = url.searchParams.get("isArrivalTime") === "1" && wanted > Date.now() + 6 * 3_600_000 ? wanted : Date.now();
         const at = (minutes: number) => new Date(now + minutes * 60_000).toISOString();
         return Response.json({ connections: [{ sections: [
           { departure: { station: bern, departure: at(10), platform: "2" }, arrival: { station: hb, arrival: at(40), platform: "31", prognosis: { platform: "32" } }, journey: { category: "IC", number: "8", to: "Zürich HB", passList: [] } },
@@ -24,6 +28,14 @@ if (process.env.BENCHLY_JOURNEY_TEST_FIXTURES === "true") {
         ] }] });
       }
       return Response.json({ connections: [] });
+    }
+    if (url.hostname === "data.geo.admin.ch" && url.pathname.includes("ogd-local-forecasting")) {
+      const parameters = ["jp2000d0", "rka150p0", "tre200px"];
+      if (!url.pathname.endsWith(".csv")) return Response.json({ assets: Object.fromEntries(parameters.map((parameter) => [`vnut12.lssw.202601010000.${parameter}.csv`, { href: `https://data.geo.admin.ch/ogd-local-forecasting/${parameter}.csv` }])) });
+      const value = { jp2000d0: 1, rka150p0: 0, tre200px: 18 }[url.pathname.split("/").at(-1)!.replace(".csv", "")];
+      const days = Array.from({ length: 9 }, (_, index) => new Date(Date.now() + index * 86_400_000).toISOString().slice(0, 10).replaceAll("-", ""));
+      const points = new Set(JSON.parse(readFileSync("src/features/hikes/hikes.generated.json", "utf8")).map((hike: { forecastPoint: string }) => hike.forecastPoint));
+      return new Response(["point_id;point_type_id;Date;value", ...[...points].flatMap((point) => days.map((day) => `${point};${day}0000;${value}`))].join("\n"));
     }
     if (url.hostname === "127.0.0.1" && url.port === "8989") {
       if (url.pathname === "/nearest") return Response.json({type: "Point", coordinates: [8.54171, 47.3769], distance: 1.2});

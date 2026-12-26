@@ -1,6 +1,7 @@
 import type { Translator } from "@/i18n/types";
 import type { UiMessage } from "@/i18n/message";
 import type { JourneyOrigin, JourneyPoint } from "@/features/journey/model";
+import type { HikeDraft } from "@/features/hikes/model";
 import type { WalkPath } from "@/features/routing/walking";
 
 export type WalkQuery = { origin: JourneyOrigin; minutes: 30 | 50 | 120; shape: "loop" | "one-way"; light: "any" | "sun" | "shade"; speed: 3 | 4.2 | 5.4; difficulty: "easy" | "t2"; time: string; maxRestMinutes?: 5 | 10 | 15 };
@@ -18,6 +19,8 @@ export type WalkDraftSnapshot = {
   selected: string;
   extras: boolean;
   dirty?: boolean;
+  /** Present while two people plan a signposted hike instead of a walk from one start. */
+  together?: HikeDraft | null;
 };
 
 export function individualBenchName(name: string | null) { return name && !/^(sitzbank|bank|bänkli|bench)$/i.test(name.trim()) ? name : null; }

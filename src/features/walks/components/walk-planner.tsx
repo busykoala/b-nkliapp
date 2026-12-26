@@ -8,12 +8,13 @@ import { useFormatter, useTranslations } from "next-intl";
 import { translateMessage } from "@/i18n/message";
 import { routeInstruction } from "@/i18n/route-instructions";
 import { useEffect, useRef, useState } from "react";
-import { Footprints, Sun, Trees, MapPin } from "lucide-react";
+import { Footprints, Sun, Trees, MapPin, Users } from "lucide-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { journeyMinutes, PACE_OPTIONS } from "@/features/journey/model";
 import { walkCopy } from "@/features/walks/model";
 import { RouteOpening } from "@/features/routing/components/route-opening";
 import { StartPicker } from "@/features/routing/components/start-picker";
+import { HikePlanner } from "@/features/hikes/components/hike-planner";
 import { useWalkPlanner, walkLegs } from "@/features/walks/components/use-walk-planner";
 import type { ReturnJourney } from "@/features/journey/model";
 import type { WalkDraftSnapshot } from "@/features/walks/model";
@@ -29,7 +30,12 @@ export type WalkPlannerBodyProps = {
   onInspectBench: (benchId: string) => void;
 };
 
-export function WalkPlannerBody({ getMap, initial, onSnapshot, onEnd, onReturn, onInspectBench }: WalkPlannerBodyProps) {
+export function WalkPlannerBody(props: WalkPlannerBodyProps) {
+  const { initial } = props;
+  return initial?.together ? <HikePlanner {...props} draft={initial} hike={initial.together} /> : <SoloWalkPlanner {...props} />;
+}
+
+function SoloWalkPlanner({ getMap, initial, onSnapshot, onEnd, onReturn, onInspectBench }: WalkPlannerBodyProps) {
   const t = useTranslations();
   const format = useFormatter();
   const title = useRef<HTMLHeadingElement>(null);
@@ -53,6 +59,7 @@ export function WalkPlannerBody({ getMap, initial, onSnapshot, onEnd, onReturn, 
       <summary>{t("routing.controls.editPlan")}</summary>
       <section className="journey-controls" aria-label={t("walks.planner.label")}>
         <StartPicker origin={p.origin} onChange={p.chooseOrigin} getMap={getMap} />
+        <button type="button" className="walk-together" onClick={p.planTogether}><Users size={20} aria-hidden="true" />{t("walks.together.start")}</button>
         <fieldset className="walk-options"><legend>{t("walks.planner.duration")}</legend><div>{([30, 50, 120] as const).map((minutes) => <button key={minutes} aria-pressed={s.minutes === minutes} onClick={() => p.change({ minutes })}>{t("routing.controls.minutes", {minutes})}</button>)}</div></fieldset>
         <fieldset className="walk-options"><legend>{t("walks.planner.route")}</legend><div><button aria-pressed={s.shape === "loop"} onClick={() => p.change({ shape: "loop" })}>{t("walks.planner.loop")}</button><button aria-pressed={s.shape === "one-way"} onClick={() => p.change({ shape: "one-way" })}>{t("walks.planner.oneWay")}</button></div></fieldset>
         <details className="journey-adjust"><summary>{t("routing.controls.options")} <small>{format.number(s.speed)} km/h{s.maxRestMinutes ? t("walks.rest.option", {minutes: s.maxRestMinutes}) : ""}</small></summary>

@@ -93,5 +93,68 @@
       "bench": "Mit einem Bänkli zum Innehalten"
     },
     "extras": "{count, plural, one {Und unterwegs noch ein weiteres Bänkli zum Entdecken.} other {Und unterwegs noch # weitere Bänkli zum Entdecken.}}"
+  },
+  "together": {
+    "start": "Zu zweit: zweiten Start hinzufügen",
+    "intro": "Zwei Startpunkte, ein schöner Weg und genug Bänkli für beide.",
+    "first": "Erster Start",
+    "second": "Zweiter Start",
+    "alone": "Doch lieber alleine",
+    "day": "Wann?",
+    "bestDay": "Bester Tag der nächsten Woche",
+    "duration": "Wie lange möchtet ihr gehen?",
+    "durations": {
+      "short": "1–2 Std.",
+      "medium": "2–3 Std.",
+      "long": "3–4 Std."
+    },
+    "steepness": "Wie steil höchstens?",
+    "steepnesses": {
+      "gentle": "Sanft",
+      "moderate": "Mässig",
+      "steep": "Steiler"
+    },
+    "percent": "bis {percent} %",
+    "drops": "Höhenangst: steile Abhänge meiden",
+    "dropsHint": "Nur einfache Wege ohne steilen Abhang direkt daneben. Aus dem Geländemodell berechnet, nicht vor Ort geprüft.",
+    "submit": "Wanderungen finden",
+    "update": "Wanderungen aktualisieren",
+    "pending": "Wetter, Wege und Fahrplan werden verglichen …",
+    "dirty": "Auswahl geändert. Die Vorschläge gelten noch für die vorherigen Einstellungen.",
+    "failed": "Wandervorschläge gerade nicht verfügbar. Bitte kurz warten und nochmals versuchen.",
+    "result": {
+      "title": "Eure Wanderungen",
+      "order": "Zuerst das schönste Wetter, dann kurze Anreisen für beide.",
+      "empty": "Keine passende Wanderung gefunden. Versucht eine andere Dauer, mehr Steigung oder einen anderen Tag.",
+      "noForecast": "Die Wetterprognose ist gerade nicht erreichbar. Bitte später nochmals versuchen.",
+      "noTimetable": "Der Fahrplan antwortet gerade nicht vollständig. Die Anreise fehlt deshalb teilweise.",
+      "winter": "Winterwanderweg",
+      "weather": "{weekday}, {date}: {condition}",
+      "temperature": "{degrees} °C",
+      "facts": "{distance} km · ca. {duration} · ↑ {ascent} m · höchstens {slope} % steil",
+      "benches": "{count, plural, =0 {Hier ist kein Bänkli eingetragen. Nehmt ein Sitzkissen mit!} one {Ein Bänkli wartet unterwegs auf euch.} other {# Bänkli warten unterwegs auf euch.}}",
+      "rhythm": "Im Schnitt alle {minutes} Minuten eins zum Verschnaufen.",
+      "meeting": "Treffpunkt {time} Uhr: {place}",
+      "end": "Ziel: {place}",
+      "trip": "Ab {origin}: {departure} → {arrival} (ca. {duration}, {changes, plural, =0 {direkt} one {1× umsteigen} other {#× umsteigen}})",
+      "noTrip": "Ab {origin}: keine Verbindung bis {time} Uhr gefunden",
+      "there": "Hinfahrt",
+      "back": "Heimfahrt",
+      "thereFrom": "Hinfahrt ab {origin}",
+      "backTo": "Heimfahrt nach {origin}",
+      "show": "Auf der Karte zeigen",
+      "official": "Weg bei SchweizMobil ansehen"
+    },
+    "information": "Die Dauer entspricht der Wegweiserzeit ohne Pausen. Steigung und Abhänge sind aus Geländedaten berechnet. Prüft vor dem Start Sperrungen, Schnee und Verhältnisse; massgebend sind Signalisation und Situation vor Ort.",
+    "source": "Wanderwege: Bundesamt für Strassen, Kantone, Stiftung SchweizMobil. Prognose: MeteoSchweiz.",
+    "weekdays": {
+      "sunday": "Sonntag",
+      "monday": "Montag",
+      "tuesday": "Dienstag",
+      "wednesday": "Mittwoch",
+      "thursday": "Donnerstag",
+      "friday": "Freitag",
+      "saturday": "Samstag"
+    }
   }
 }

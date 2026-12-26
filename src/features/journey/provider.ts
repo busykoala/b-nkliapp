@@ -245,3 +245,25 @@ export async function planJourney(query: JourneyQuery, destination: JourneyPoint
   } catch { partial = true; return { ...result(), message: message("journey.result.unavailable") }; }
   finally { clearTimeout(timer); }
 }
+
+export async function nearestStation(origin: JourneyPoint, signal: AbortSignal): Promise<JourneyPoint | null> {
+  return (await nearby(origin, signal))[0] ?? null;
+}
+
+/** One timetable request to compare trips. The full plan with checked transfers stays in planJourney. */
+export async function latestArrival(from: string, to: string, arriveAt: string, signal: AbortSignal): Promise<{ departure: string; arrival: string; changes: number } | null> {
+  const wall = swissWallTime(arriveAt);
+  const url = new URL(`${DATA_RUNTIME.transportApiBaseUrl}/connections`);
+  for (const [k, v] of Object.entries({ from, to, date: wall.slice(0, 10), time: wall.slice(11), isArrivalTime: "1", limit: "3" })) url.searchParams.set(k, v);
+  const response = z.object({ connections: z.array(z.unknown()) }).parse(await json(url, signal, 1_800_000));
+  const trips = response.connections.flatMap((raw) => {
+    const parsed = connectionSchema.safeParse(raw);
+    if (!parsed.success) return [];
+    const { sections } = parsed.data;
+    const departure = iso(sections[0].departure.departure), arrival = iso(sections.at(-1)!.arrival.arrival);
+    // The timetable falls back to the evening before when nothing runs early enough.
+    if (Date.parse(arrival) > Date.parse(arriveAt) || swissWallTime(departure).slice(0, 10) !== wall.slice(0, 10)) return [];
+    return [{ departure, arrival, changes: Math.max(0, sections.filter((item) => item.journey).length - 1) }];
+  });
+  return trips.sort((a, b) => Date.parse(b.departure) - Date.parse(a.departure))[0] ?? null;
+}

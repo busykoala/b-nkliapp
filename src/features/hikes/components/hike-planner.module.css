@@ -1,0 +1,29 @@
+.title { margin: 1rem 0 .25rem; font: 500 1.5rem/2rem var(--font-display); }
+.list { display: grid; gap: 1.25rem; margin: 1rem 0; padding: 0; list-style: none; }
+.card { padding: 1rem; border: 1px solid var(--guide-rule); border-radius: .65rem; font: 400 1rem/1.5 var(--font-body); }
+.card[data-selected="true"] { border-color: var(--atlas-lake); background: var(--atlas-wash); }
+.card h3 { font: 500 1.375rem/1.75rem var(--font-display); overflow-wrap: break-word; }
+.card p { margin: .5rem 0; }
+.card p > svg { display: inline; vertical-align: -.2em; }
+.kind { color: var(--atlas-muted); }
+.weather { display: flex; align-items: center; gap: .6rem; }
+.weather svg { width: 1.75rem; height: 1.75rem; }
+.benches { margin-block: .75rem; }
+.benches p { margin: .25rem 0 0; }
+.trail { position: relative; display: grid; grid-template-columns: repeat(9,minmax(0,1fr)); justify-items: center; min-height: 34px; margin-inline: 8px; }
+.trail::before { position: absolute; inset: auto 0 5px; border-bottom: 3px dotted var(--atlas-muted); content: ""; }
+.trail img { position: relative; grid-row: 1; max-width: none; }
+.trail img:nth-child(even) { transform: translateY(-3px) rotate(-3deg); }
+.trail img:nth-child(3n) { transform: rotate(3deg); }
+.trips { margin: 0; padding: 0; list-style: none; }
+.trips div { display: flex; gap: .5rem; }
+.trips button, .show { flex: 1; min-height: 48px; padding: .5rem .75rem; border: 1px solid var(--atlas-lake); border-radius: .25rem; background: var(--atlas-paper); color: var(--atlas-lake); font: 600 1rem/1.5 var(--font-body); }
+.show { width: 100%; }
+.card a { display: inline-flex; align-items: center; min-height: 48px; color: var(--atlas-lake); text-decoration: underline; }
+.steepness button { display: flex; flex-direction: column; align-items: center; }
+.steepness small { white-space: nowrap; }
+.toggle { display: flex; align-items: flex-start; gap: .75rem; min-height: 48px; margin-block: 1rem; cursor: pointer; }
+.toggle input[type="checkbox"] { flex: 0 0 1.75rem; width: 1.75rem; height: 1.75rem; min-height: 1.75rem; accent-color: var(--atlas-spruce); }
+.toggle strong { display: block; font: 600 1.125rem/1.5rem var(--font-body); }
+.toggle strong svg { display: inline; vertical-align: -.15em; }
+.toggle small { display: block; font: 400 1rem/1.5 var(--font-body); }

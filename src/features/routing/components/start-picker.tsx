@@ -11,7 +11,8 @@ import { searchJourneyOrigins } from "@/app/actions/journey";
 import type { JourneyOrigin } from "@/features/journey/model";
 
 /** Shared routing UI: explicit origin selection, without journey or walk business logic. */
-export function StartPicker({ origin, onChange, getMap }: { origin: JourneyOrigin | null; onChange: (origin: JourneyOrigin | null) => void; getMap: () => MapLibreMap | null }) {
+/** Without getMap, taps on the map are left to another picker. */
+export function StartPicker({ origin, onChange, getMap, title }: { origin: JourneyOrigin | null; onChange: (origin: JourneyOrigin | null) => void; getMap?: () => MapLibreMap | null; title?: string }) {
   const t = useTranslations();
   const listboxId = useId();
   const [query, setQuery] = useState(""); const [editing, setEditing] = useState(false);
@@ -22,7 +23,7 @@ export function StartPicker({ origin, onChange, getMap }: { origin: JourneyOrigi
   const choose = (p: JourneyOrigin) => { sequence.current++; setResults([]); setEditing(false); setMessage(null); onChangeRef.current(p); };
   useEffect(() => {
     const ref = sequence;
-    const map = getMap();
+    const map = getMap?.();
     const click = (e: { point: { x: number; y: number } }) => {
       if (!map) return;
       const layers = ["benchly-local-transit", "benchly-major-transit"].filter((id) => map.getLayer(id));
@@ -53,7 +54,7 @@ export function StartPicker({ origin, onChange, getMap }: { origin: JourneyOrigi
       if (p.coords.accuracy > 100) setMessage({ key: "routing.origin.accuracy", values: {meters: Math.round(p.coords.accuracy)} });
     }).catch(() => { if (token === sequence.current) setMessage({ key: "routing.origin.unavailable" }); });
   };
-  return <div className="journey-start-card"><h3>{t("routing.origin.title")}</h3>
+  return <div className="journey-start-card" role="group" aria-label={title ?? t("routing.origin.title")}><h3>{title ?? t("routing.origin.title")}</h3>
     {origin && !editing ? <div className="journey-start-summary"><MapPin size={20} /><strong>{pointLabel(origin, t)}</strong><button onClick={() => { sequence.current++; setEditing(true); setQuery(""); setResults([]); setMessage(null); }}>{t("routing.origin.change")}</button></div> : <>
       <label className="journey-search-label"><MapPin size={18} /><span className="sr-only">{t("routing.origin.input")}</span><input role="combobox" aria-controls={listboxId} aria-expanded={results.length > 0} aria-autocomplete="list" aria-activedescendant={highlighted >= 0 ? `${listboxId}-option-${highlighted}` : undefined} placeholder={t("routing.origin.placeholder")} value={query} onChange={(e) => { sequence.current++; setResults([]); setHighlighted(-1); setQuery(e.target.value); }} onKeyDown={(e) => {
         if (e.key === "Escape" && results.length > 0) { e.preventDefault(); e.stopPropagation(); sequence.current++; setResults([]); setHighlighted(-1); }
@@ -62,7 +63,7 @@ export function StartPicker({ origin, onChange, getMap }: { origin: JourneyOrigi
         if (e.key === "Enter" && results[highlighted]) { e.preventDefault(); choose(results[highlighted]); }
       }} /></label>
       <ul id={listboxId} role="listbox" aria-label={t("routing.origin.results")} className="journey-origins">{results.map((p, i) => <li id={`${listboxId}-option-${i}`} key={`${p.kind}-${p.stationId ?? i}`} role="option" aria-selected={i === highlighted}><button tabIndex={-1} onClick={() => choose(p)}>{p.kind === "station" ? <TrainFront size={22} /> : <House size={22} />}<span>{pointLabel(p, t)}{" "}<small>{p.kind === "station" ? t("routing.origin.station") : t("routing.origin.address")}</small></span></button></li>)}</ul>
-      <div className="journey-origin-actions"><button className="journey-location" onClick={locate}><LocateFixed size={18} /> {t("routing.origin.current")}</button>{editing && origin && <button type="button" className="journey-origin-cancel" onClick={() => { sequence.current++; setEditing(false); setQuery(""); setResults([]); setMessage(null); }}>{t("common.actions.cancel")}</button>}</div><small>{t("routing.origin.mapHint")}</small>
+      <div className="journey-origin-actions"><button className="journey-location" onClick={locate}><LocateFixed size={18} /> {t("routing.origin.current")}</button>{editing && origin && <button type="button" className="journey-origin-cancel" onClick={() => { sequence.current++; setEditing(false); setQuery(""); setResults([]); setMessage(null); }}>{t("common.actions.cancel")}</button>}</div>{getMap && <small>{t("routing.origin.mapHint")}</small>}
     </>}
     {(message || pending) && <p role="status">{message ? translateMessage(t, message) : t("routing.origin.pending")}</p>}
   </div>;

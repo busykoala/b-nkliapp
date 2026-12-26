@@ -7,6 +7,7 @@
   "planner": {
     "title": "Il tuo percorso alla panchina",
     "return": "Il tuo ritorno",
+    "there": "Il tuo viaggio d’andata",
     "resize": "Ingrandisci o riduci il viaggio",
     "expand": "Apri a tutto schermo",
     "compact": "Vista compatta",

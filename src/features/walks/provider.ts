@@ -8,14 +8,22 @@ import { restCoverage, restWaypoints } from "@/features/walks/rest-stops";
 import { evaluateRoute } from "@/features/walks/evidence";
 import { landscapeScore, verifiedExtras, type WalkBench, type WalkQuery, type WalkResult, type WalkSuggestion } from "@/features/walks/model";
 
-function nearbyBenches(query: WalkQuery): WalkBench[] {
-  const radius = query.minutes / 60 * query.speed * 1000;
-  const lat = radius / 110000, lon = radius / 74000;
+type Bounds = { south: number; north: number; west: number; east: number };
+
+/** Active benches inside the bounds, closest to their centre first. */
+export function benchesWithin({ south, north, west, east }: Bounds, limit: number): WalkBench[] {
   const rows = sqlite.prepare(`SELECT b.id,b.name,b.latitude,b.longitude,e.waterfront,e.view_score,e.view_confidence
     FROM bench_spatial_index s JOIN benches b ON b.row_id=s.row_id LEFT JOIN bench_enrichments e ON e.bench_row_id=b.row_id
     WHERE s.min_latitude<=? AND s.max_latitude>=? AND s.min_longitude<=? AND s.max_longitude>=? AND b.active=1
-    ORDER BY abs(b.latitude-?)+abs(b.longitude-?)*.68 LIMIT 5000`).all(query.origin.latitude + lat, query.origin.latitude - lat, query.origin.longitude + lon, query.origin.longitude - lon, query.origin.latitude, query.origin.longitude) as { id: string; name: string | null; latitude: number; longitude: number; waterfront: number | null; view_score: number | null; view_confidence: string | null }[];
-  return rows.filter((b) => distanceMeters({ ...b, label: "" }, query.origin) <= radius).map((b) => ({ id: b.id, label: b.name || "bench", ...(!b.name ? { labelKind: "bench" as const } : {}), name: b.name, latitude: b.latitude, longitude: b.longitude, waterfront: b.waterfront === 1, quality: b.view_confidence && b.view_confidence !== "niedrig" && b.view_score !== null ? Math.max(0, Math.min(1, b.view_score / 100)) : null }));
+    ORDER BY abs(b.latitude-?)+abs(b.longitude-?)*.68 LIMIT ?`).all(north, south, east, west, (south + north) / 2, (west + east) / 2, limit) as { id: string; name: string | null; latitude: number; longitude: number; waterfront: number | null; view_score: number | null; view_confidence: string | null }[];
+  return rows.map((b) => ({ id: b.id, label: b.name || "bench", ...(!b.name ? { labelKind: "bench" as const } : {}), name: b.name, latitude: b.latitude, longitude: b.longitude, waterfront: b.waterfront === 1, quality: b.view_confidence && b.view_confidence !== "niedrig" && b.view_score !== null ? Math.max(0, Math.min(1, b.view_score / 100)) : null }));
+}
+
+function nearbyBenches({ origin, minutes, speed }: WalkQuery): WalkBench[] {
+  const radius = minutes / 60 * speed * 1000;
+  const lat = radius / 110000, lon = radius / 74000;
+  return benchesWithin({ south: origin.latitude - lat, north: origin.latitude + lat, west: origin.longitude - lon, east: origin.longitude + lon }, 5000)
+    .filter((bench) => distanceMeters(bench, origin) <= radius);
 }
 
 function bearingDegrees(origin: WalkQuery["origin"], bench: WalkBench) {

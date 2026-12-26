@@ -138,6 +138,10 @@
       "benchly-community": {
         "summary": "Observaziuns da persunas al lieu",
         "description": "Persunas al lieu conferman bancs, cumpletteschan equipaments e partan impressiuns. Pliras observaziuns independentas ed actualas sustegnan in’indicaziun. Cuntradicziuns restan conservadas e pon manar ad ina curta dumonda."
+      },
+      "wanderland": {
+        "summary": "Vias da viandar signalisadas",
+        "description": "Per viandadas en dus duvrain nus las rutas signalisadas e las vias da viandar d’enviern da l’Uffizi federal da vias, dals chantuns e da la Fundaziun SvizraMobila. La pendenza e las spundas dasper la via calculain nus or dal model dal terren. Vias serradas u cuvertas cun naiv na pon betg vegnir enconuschidas a moda segira."
       }
     }
   },

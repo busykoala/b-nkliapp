@@ -138,6 +138,10 @@
       "benchly-community": {
         "summary": "Osservazioni delle persone sul posto",
         "description": "Le persone sul posto confermano le panchine, completano le dotazioni e condividono impressioni. Più osservazioni indipendenti e recenti rafforzano un’informazione. Le contraddizioni restano visibili e possono portare a una breve domanda."
+      },
+      "wanderland": {
+        "summary": "Sentieri segnalati",
+        "description": "Per le escursioni in due usiamo i percorsi segnalati e i sentieri invernali dell’Ufficio federale delle strade, dei Cantoni e della Fondazione SvizzeraMobile. Pendenza e pendii accanto al sentiero sono calcolati dal modello del terreno. Sentieri chiusi o innevati non sono quindi riconosciuti in modo affidabile."
       }
     }
   },

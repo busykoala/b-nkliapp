@@ -4,13 +4,14 @@ import { createHash, randomBytes } from "node:crypto";
 import { deflateSync, inflateSync } from "node:zlib";
 import { cookies } from "next/headers";
 import { sqlite } from "@/db/client";
+import { NEW_HIKE_DRAFT, type HikeDraft } from "@/features/hikes/model";
 import type { WalkDraftSnapshot, WalkResult } from "@/features/walks/model";
 
 const COOKIE = "benchly_walk_draft";
 const LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_RESULT_BYTES = 4 * 1024 * 1024;
 
-type DraftState = Omit<WalkDraftSnapshot, "result">;
+type DraftState = Omit<WalkDraftSnapshot, "result" | "together"> & { together?: Pick<HikeDraft, "second" | "settings"> | null };
 type DraftRow = { state_json: string; result_blob: Buffer | null; expires_at: string };
 
 function hash(token: string) {
@@ -46,7 +47,8 @@ export async function loadStoredWalkDraft(): Promise<WalkDraftSnapshot | null> {
     const state = JSON.parse(row.state_json) as DraftState;
     const result = row.result_blob ? JSON.parse(inflateSync(row.result_blob, { maxOutputLength: 32 * 1024 * 1024 }).toString()) as WalkResult : null;
     if (result && !result.suggestions.some((item) => item.id === state.selected)) state.selected = result.suggestions[0]?.id ?? "";
-    return { ...state, result };
+    // Forecasts age quickly: keep what the two entered, but search again after a reload.
+    return { ...state, result, together: state.together ? { ...NEW_HIKE_DRAFT, ...state.together } : null };
   } catch {
     // A corrupt or obsolete private draft is never allowed to break the map.
     return null;

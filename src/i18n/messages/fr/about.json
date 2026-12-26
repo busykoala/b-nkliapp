@@ -138,6 +138,10 @@
       "benchly-community": {
         "summary": "Observations des personnes sur place",
         "description": "Les personnes sur place confirment les bancs, complètent les équipements et partagent leurs impressions. Plusieurs observations indépendantes et récentes renforcent une information. Les contradictions sont conservées et peuvent mener à une courte question."
+      },
+      "wanderland": {
+        "summary": "Chemins de randonnée balisés",
+        "description": "Pour les randonnées à deux, nous utilisons les itinéraires balisés et les chemins hivernaux de l’Office fédéral des routes, des cantons et de la Fondation SuisseMobile. La pente et les dévers à côté du chemin sont calculés à partir du modèle de terrain. Cela ne permet pas de détecter sûrement les chemins fermés ou enneigés."
       }
     }
   },
