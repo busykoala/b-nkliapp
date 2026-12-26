@@ -154,7 +154,8 @@
       "walkToStop": "ca. {minutes} min a pe fin a la fermada",
       "walkHome": "ca. {minutes} min a pe fin a chasa",
       "track": "{place}, binari {platform}",
-      "stand": "{place}, ur {platform}"
+      "stand": "{place}, ur {platform}",
+      "emptyToday": "Oz n’è pli pussaivla nagina viandada adattada avant la notg. Empruvai ina durada pli curta, in temp da viadi pli lung u in auter di."
     },
     "information": "La durada correspunda al temp sin ils mussavias, senza pausas. Pendenzas e spundas èn calculadas or da datas dal terren. Controllai avant la partenza serradas, naiv e cundiziuns; decisivas èn la signalisaziun e la situaziun al lieu.",
     "source": "Vias: Uffizi federal da vias, chantuns, Fundaziun SvizraMobila. Previsiun: MeteoSvizra.",
@@ -168,6 +169,9 @@
       "saturday": "Sonda"
     },
     "travel": "Temp da viadi per persuna",
-    "travelLimit": "maximalmain {duration}"
+    "travelLimit": "maximalmain {duration}",
+    "today": "Oz",
+    "dog": "Cun in chaun",
+    "dogHint": "Mo vias simplas senza scumond enconuschent per chauns, passadis da grip, stgalas u grattas. Las indicaziuns derivan dad OpenStreetMap e n’èn betg cumplettas. Prender ina corda e respectar las tavlas."
   }
 }

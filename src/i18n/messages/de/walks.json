@@ -154,7 +154,8 @@
       "walkToStop": "ca. {minutes} min zu Fuss zur Haltestelle",
       "walkHome": "ca. {minutes} min zu Fuss nach Hause",
       "track": "{place}, Gleis {platform}",
-      "stand": "{place}, Kante {platform}"
+      "stand": "{place}, Kante {platform}",
+      "emptyToday": "Heute reicht es bei Tageslicht nicht mehr für eine passende Wanderung. Versucht eine kürzere Dauer, eine längere Reisezeit oder einen anderen Tag."
     },
     "information": "Die Dauer entspricht der Wegweiserzeit ohne Pausen. Steigung und Abhänge sind aus Geländedaten berechnet. Prüft vor dem Start Sperrungen, Schnee und Verhältnisse; massgebend sind Signalisation und Situation vor Ort.",
     "source": "Wanderwege: Bundesamt für Strassen, Kantone, Stiftung SchweizMobil. Prognose: MeteoSchweiz.",
@@ -168,6 +169,9 @@
       "saturday": "Samstag"
     },
     "travel": "Reisezeit pro Person",
-    "travelLimit": "höchstens {duration}"
+    "travelLimit": "höchstens {duration}",
+    "today": "Heute",
+    "dog": "Mit Hund unterwegs",
+    "dogHint": "Nur einfache Wege ohne bekanntes Hundeverbot, Felspassagen, Leitern oder Gitterroste. Die Angaben stammen aus OpenStreetMap und sind nicht vollständig. Leine mitnehmen und Tafeln beachten."
   }
 }

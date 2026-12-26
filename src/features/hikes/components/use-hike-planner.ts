@@ -5,16 +5,15 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import { useTranslations } from "next-intl";
 import { getHikeSuggestions } from "@/app/actions/hikes";
 import { saveWalkDraft } from "@/app/actions/walk-draft";
-import { MEETING_TIME, type HikeDraft, type HikeSettings, type HikeSuggestion } from "@/features/hikes/model";
+import { addMinutes, type HikeDraft, type HikeSettings, type HikeSuggestion } from "@/features/hikes/model";
 import { paintJourney, paintWalkMarks } from "@/features/journey/map";
 import { useRouteMap, type RoutePainter } from "@/features/journey/components/use-route-map";
-import { summarizeJourney, swissWallTimeToIso, type JourneyLeg, type JourneyOrigin } from "@/features/journey/model";
+import { summarizeJourney, type JourneyLeg, type JourneyOrigin } from "@/features/journey/model";
 import type { WalkDraftSnapshot } from "@/features/walks/model";
 import { walkDraftSaves } from "@/features/walks/draft-saves";
 
 function hikeLeg(hike: HikeSuggestion): JourneyLeg {
-  const departure = swissWallTimeToIso(`${hike.forecast.date}T${MEETING_TIME}`)!;
-  return { id: hike.id, mode: "walk", from: hike.start, to: hike.end, departure, arrival: new Date(Date.parse(departure) + hike.minutes * 60_000).toISOString(), predicted: false, durationSeconds: hike.minutes * 60, geometry: hike.geometry, geometryQuality: "routed", warnings: [] };
+  return { id: hike.id, mode: "walk", from: hike.start, to: hike.end, departure: hike.meeting, arrival: addMinutes(hike.meeting, hike.minutes), predicted: false, durationSeconds: hike.minutes * 60, geometry: hike.geometry, geometryQuality: "routed", warnings: [] };
 }
 
 /** State lives in the shared walk draft, so benches and journeys can interrupt planning. */

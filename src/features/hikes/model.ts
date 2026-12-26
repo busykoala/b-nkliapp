@@ -9,7 +9,9 @@ export const HIKE_DURATIONS = { short: [45, 120], medium: [120, 180], long: [180
 /** Steepest 100 m of the route, in percent. */
 export const HIKE_STEEPNESS = { gentle: 12, moderate: 20, steep: 35 } as const;
 export const FORECAST_DAYS = 7;
-export const MEETING_TIME = "10:30";
+const MEETING_TIME = "10:30";
+/** Time to pack before leaving the house today. */
+const PREPARATION_MINUTES = 15;
 /** Time for lunch and benches before anyone travels home. */
 const BREAK_MINUTES = 60;
 const WINTER_MONTHS = [12, 1, 2, 3];
@@ -18,7 +20,7 @@ export const TRAVEL_LIMIT = { minimum: 30, maximum: 180, step: 15 } as const;
 
 export type HikeStop = JourneyPoint & { stationId: string };
 export type Hike = {
-  id: string; name: string; winter: boolean; easy: boolean; distance: number; minutes: number; ascent: number;
+  id: string; name: string; winter: boolean; easy: boolean; dogs: boolean; distance: number; minutes: number; ascent: number;
   maxSlope: number; dropMeters: number; maxElevation: number; start: HikeStop; end: HikeStop; forecastPoint: string; url: string; line: string;
 };
 export type HikeSettings = {
@@ -27,6 +29,7 @@ export type HikeSettings = {
   duration: keyof typeof HIKE_DURATIONS;
   steepness: keyof typeof HIKE_STEEPNESS;
   avoidDrops: boolean;
+  withDog: boolean;
   maxTravelMinutes: number;
   bufferMinutes: JourneyQuery["bufferMinutes"];
 };
@@ -34,13 +37,13 @@ export type HikeQuery = HikeSettings & { origins: [JourneyOrigin, JourneyOrigin]
 /** Door to door, including the walk to or from the stop. Without legs it is close enough to walk. */
 export type HikeTravel = QuickTrip & { minutes: number; walkMinutes: number };
 export type HikeSuggestion = Pick<Hike, "id" | "name" | "winter" | "distance" | "minutes" | "ascent" | "maxSlope" | "start" | "end" | "url"> & {
-  geometry: [number, number][]; forecast: DailyForecast; travel: [HikeTravel | null, HikeTravel | null]; benches: RestStop[];
+  geometry: [number, number][]; meeting: string; forecast: DailyForecast; travel: [HikeTravel | null, HikeTravel | null]; benches: RestStop[];
 };
 export type HikeResult = { query: HikeQuery; suggestions: HikeSuggestion[]; message?: UiMessage };
 export type HikeDraft = { second: JourneyOrigin | null; settings: HikeSettings; result: HikeResult | null; selected: string; dirty: boolean };
 
 export const NEW_HIKE_DRAFT: HikeDraft = {
-  second: null, settings: { date: null, duration: "short", steepness: "moderate", avoidDrops: false, maxTravelMinutes: 120, bufferMinutes: 6 }, result: null, selected: "", dirty: false,
+  second: null, settings: { date: null, duration: "short", steepness: "moderate", avoidDrops: false, withDog: false, maxTravelMinutes: 120, bufferMinutes: 6 }, result: null, selected: "", dirty: false,
 };
 
 export function hikeGeometry(line: string): [number, number][] {
@@ -54,7 +57,8 @@ export function suitsWalkers(hike: Hike, settings: HikeSettings) {
   const [shortest, longest] = HIKE_DURATIONS[settings.duration];
   return hike.minutes >= shortest && hike.minutes <= longest
     && hike.maxSlope <= HIKE_STEEPNESS[settings.steepness]
-    && (!settings.avoidDrops || (hike.easy && hike.dropMeters === 0));
+    && (!settings.avoidDrops || (hike.easy && hike.dropMeters === 0))
+    && (!settings.withDog || hike.dogs);
 }
 
 /** Winter trails are only prepared in winter; other routes need a path without snow. */
@@ -62,11 +66,16 @@ export function inSeason(hike: Hike, date: string, snowFree: boolean) {
   return hike.winter ? WINTER_MONTHS.includes(Number(date.slice(5, 7))) : snowFree;
 }
 
+/** Pleasant between 10 and 22 °C. Heat weighs more than cold, which clothes can fix. */
+function temperaturePenalty(degrees: number | null) {
+  if (degrees === null) return 0;
+  return degrees < 10 ? Math.min(.3, (10 - degrees) * .02) : Math.min(.5, Math.max(0, degrees - 22) * .05);
+}
+
 export function weatherScore(forecast: DailyForecast) {
   const sky = { clear: 1, "partly-cloudy": .8, cloudy: .5, overcast: .4, rain: .1, mixed: .05, snow: .1, unknown: 0 }[forecast.condition];
   const wet = Math.min(.4, forecast.precipitationMm / 10);
-  const hot = forecast.temperatureMax !== null && forecast.temperatureMax >= 28 ? .3 : 0;
-  return Math.max(0, sky - wet - hot);
+  return Math.max(0, sky - wet - temperaturePenalty(forecast.temperatureMax));
 }
 
 export function bestDay(days: DailyForecast[]) {
@@ -80,8 +89,9 @@ export function travelScore(minutes: [number | null, number | null]) {
   return Math.max(0, 1 - Math.max(first, second) / TRAVEL_LIMIT.maximum);
 }
 
-export function hikeScore(forecast: DailyForecast, travelMinutes: [number | null, number | null], benchesPerHour = 0) {
-  return .6 * weatherScore(forecast) + .3 * travelScore(travelMinutes) + .1 * Math.min(1, benchesPerHour / 6);
+export function hikeScore(forecast: DailyForecast, travelMinutes: [number | null, number | null], benchesPerHour = 0, comfortable = true) {
+  // Rushing for a train spoils a short trip as much as a long one.
+  return .6 * weatherScore(forecast) + (comfortable ? .3 : .15) * travelScore(travelMinutes) + .1 * Math.min(1, benchesPerHour / 6);
 }
 
 /** Places benches on a small drawn trail; close neighbours share one picture. */
@@ -99,9 +109,34 @@ export function transferMinutes(legs: QuickLeg[]) {
   return legs.slice(1).map((leg, index) => Math.floor((Date.parse(leg.departure) - Date.parse(legs[index].arrival)) / 60_000));
 }
 
+export function addMinutes(iso: string, minutes: number) {
+  return new Date(Date.parse(iso) + minutes * 60_000).toISOString();
+}
+
 /** When everyone has walked, eaten and rested. */
-export function homewardTime(date: string, hikeMinutes: number) {
-  return new Date(Date.parse(swissWallTimeToIso(`${date}T${MEETING_TIME}`)!) + (hikeMinutes + BREAK_MINUTES) * 60_000).toISOString();
+export function homewardTime(hike: Pick<HikeSuggestion, "meeting" | "minutes">) {
+  return addMinutes(hike.meeting, hike.minutes + BREAK_MINUTES);
+}
+
+export type TravelTiming = { time: string; arriveBy: boolean; leaveAfter: string };
+/** Arrive for the usual meeting time, or leave as soon as possible when it is too late for that today. */
+export function travelTiming(date: string, now: string, maxTravelMinutes: number): TravelTiming {
+  const usual = swissWallTimeToIso(`${date}T${MEETING_TIME}`)!, ready = addMinutes(now, PREPARATION_MINUTES);
+  return addMinutes(ready, maxTravelMinutes) <= usual ? { time: usual, arriveBy: true, leaveAfter: ready } : { time: ready, arriveBy: false, leaveAfter: ready };
+}
+
+/** The first round five minutes at which everyone has arrived. */
+export function meetingAfter(arrivals: string[]) {
+  const step = 5 * 60_000;
+  return new Date(Math.ceil(Math.max(...arrivals.map((arrival) => Date.parse(arrival))) / step) * step).toISOString();
+}
+
+/** The most comfortable trip in time for the meeting, without waiting there longer than needed. */
+export function tripInTime(trips: HikeTravel[], meeting: string): HikeTravel | null {
+  const [trip] = trips.filter(({ arrival }) => arrival <= meeting)
+    .sort((a, b) => Number(b.comfortable) - Number(a.comfortable) || Date.parse(b.departure) - Date.parse(a.departure));
+  if (!trip) return null;
+  return trip.legs.length ? trip : { ...trip, departure: addMinutes(meeting, -trip.minutes), arrival: meeting };
 }
 
 export function hikeDuration(minutes: number) {

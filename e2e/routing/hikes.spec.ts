@@ -14,7 +14,9 @@ test("two people find a hike from the walk planner and keep their choices after 
     await start.getByRole("option", { name: option }).click();
     await expect(start.locator(".journey-start-summary")).toBeVisible();
   }
+  await expect(panel.getByRole("combobox", { name: "Wann?" }).getByRole("option").nth(1)).toHaveText(/^Heute, /);
   await panel.getByRole("switch", { name: /Höhenangst/ }).check();
+  await panel.getByRole("switch", { name: /Mit Hund/ }).check();
   await panel.getByRole("slider", { name: /Reisezeit pro Person/ }).fill("180");
   await submit.click();
 
@@ -35,4 +37,5 @@ test("two people find a hike from the walk planner and keep their choices after 
   await expect(panel.getByRole("group", { name: "Zweiter Start" })).toContainText("Bahnhofplatz 1, Zürich");
   await expect(panel.getByRole("switch", { name: /Höhenangst/ })).toBeChecked();
   await expect(panel.getByRole("slider", { name: /Reisezeit pro Person/ })).toHaveValue("180");
+  await expect(panel.getByRole("switch", { name: /Mit Hund/ })).toBeChecked();
 });

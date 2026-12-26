@@ -2,7 +2,7 @@ import "server-only";
 import { message } from "@/i18n/message";
 import { z } from "zod";
 import { DATA_RUNTIME } from "@/data/runtime.generated";
-import { assessTransfer, distanceMeters, estimatedWalkSeconds, hasEnoughTime, summarizeJourney, swissWallTime, type JourneyLeg, type JourneyOption, type JourneyPoint, type JourneyQuery, type JourneyResult, type QuickLeg, type QuickTrip } from "@/features/journey/model";
+import { assessTransfer, distanceMeters, estimatedWalkSeconds, hasEnoughTime, summarizeJourney, swissDay, swissWallTime, type JourneyLeg, type JourneyOption, type JourneyPoint, type JourneyQuery, type JourneyResult, type QuickLeg, type QuickTrip } from "@/features/journey/model";
 import { walkPath } from "@/features/routing/walking-provider";
 import { pathSeconds, type WalkPath as Walk } from "@/features/routing/walking";
 import { lookupTransfer, searchLocalStations, transitFeedDate } from "@/features/journey/gtfs";
@@ -94,6 +94,9 @@ function iso(value: string | null | undefined): string {
   if (!value || !/(Z|[+-]\d{2}:?\d{2})$/.test(value) || !Number.isFinite(Date.parse(value))) throw new Error("Invalid timestamp");
   return new Date(value).toISOString();
 }
+function expected(at: Checkpoint, event: "departure" | "arrival") {
+  return iso(at.prognosis?.[event] ?? at[event]);
+}
 export async function findStations(query: string, signal: AbortSignal): Promise<JourneyPoint[]> {
   try {
     const url = new URL(`${DATA_RUNTIME.transportApiBaseUrl}/locations`); url.searchParams.set("query", query); url.searchParams.set("type", "station");
@@ -132,8 +135,8 @@ async function buildConnection(raw: Connection, query: JourneyQuery, destination
   let transferHasWalk = false;
   for (const [index, s] of raw.sections.entries()) {
     const from = stop(s.departure), to = stop(s.arrival);
-    const departure = iso(s.departure.prognosis?.departure ?? s.departure.departure);
-    const arrival = iso(s.arrival.prognosis?.arrival ?? s.arrival.arrival);
+    const departure = expected(s.departure, "departure");
+    const arrival = expected(s.arrival, "arrival");
     if (Date.parse(arrival) < Date.parse(departure)) throw new Error("Inconsistent section timing");
     if (!s.journey) {
       // walk.duration=0 is common in the Swiss API even for a real walk: never trust it.
@@ -261,18 +264,20 @@ type QuickQuery = { from: string; to: string; time: string; arriveBy: boolean } 
  */
 export async function quickTrips({ from, to, time, arriveBy, speedKmh, bufferMinutes }: QuickQuery, signal: AbortSignal): Promise<QuickTrip[]> {
   const wall = swissWallTime(time);
-  const connections = await fetchConnections(from, to, wall, arriveBy, 1_800_000, signal);
+  // Delays matter for trips in the next hours, not for another day.
+  const soon = Date.parse(time) - Date.now() < 12 * 3_600_000;
+  const connections = await fetchConnections(from, to, wall, arriveBy, soon ? 60_000 : 1_800_000, signal);
   const trips = connections.flatMap((raw): QuickTrip[] => {
     const parsed = connectionSchema.safeParse(raw);
     if (!parsed.success) return [];
     const { sections } = parsed.data;
-    const departure = iso(sections[0].departure.departure), arrival = iso(sections.at(-1)!.arrival.arrival);
+    const departure = expected(sections[0].departure, "departure"), arrival = expected(sections.at(-1)!.arrival, "arrival");
     // The timetable falls back to neighbouring days when nothing suitable runs.
     const inTime = arriveBy ? Date.parse(arrival) <= Date.parse(time) : Date.parse(departure) >= Date.parse(time);
-    if (!inTime || swissWallTime(departure).slice(0, 10) !== wall.slice(0, 10)) return [];
+    if (!inTime || swissDay(departure) !== wall.slice(0, 10)) return [];
     const legs = sections.flatMap(({ departure: start, arrival: end, journey }): QuickLeg[] => journey ? [{
       line: `${journey.category ?? ""} ${journey.number ?? ""}`.trim(), direction: journey.to ?? null,
-      from: stop(start), to: stop(end), departure: iso(start.departure), arrival: iso(end.arrival),
+      from: stop(start), to: stop(end), departure: expected(start, "departure"), arrival: expected(end, "arrival"),
     }] : []);
     if (!legs.length) return [];
     const transfers = legs.slice(1).map((next, index) => assessTransfer(

@@ -1,9 +1,10 @@
 import "server-only";
+import * as SunCalc from "suncalc";
 import { message } from "@/i18n/message";
-import { addDays, bestDay, FORECAST_DAYS, hikeGeometry, hikeScore, inSeason, MEETING_TIME, suitsWalkers, type Hike, type HikeQuery, type HikeResult, type HikeSuggestion, type HikeTravel } from "@/features/hikes/model";
+import { addDays, addMinutes, bestDay, FORECAST_DAYS, hikeGeometry, hikeScore, inSeason, meetingAfter, suitsWalkers, travelTiming, tripInTime, type Hike, type HikeQuery, type HikeResult, type HikeSuggestion, type HikeTravel, type TravelTiming } from "@/features/hikes/model";
 import hikes from "@/features/hikes/hikes.generated.json";
-import { distanceMeters, swissWallTime, swissWallTimeToIso, type JourneyPoint } from "@/features/journey/model";
-import { travelToHike } from "@/features/hikes/travel";
+import { distanceMeters, swissDay, type JourneyPoint } from "@/features/journey/model";
+import { tripsToHike } from "@/features/hikes/travel";
 import { nearestStation } from "@/features/journey/provider";
 import { benchesWithin } from "@/features/walks/provider";
 import { benchVisits } from "@/features/walks/rest-stops";
@@ -12,17 +13,16 @@ import { getLocalForecast, type DailyForecast } from "@/integrations/weather/for
 import { loadWeatherGrid, sampleWeatherGrid } from "@/integrations/weather/repository";
 
 const SUGGESTIONS = 5;
-/** With fewer hikes within reach than this, look up the next ones too. */
-const ENOUGH_SUGGESTIONS = 3;
 const SNOW_LIMIT_METERS = .03;
 const SNOW_MAXIMUM_AGE_MS = 24 * 3_600_000;
 /** Below this, paths are walkable for most of the year if no snow data is available. */
 const USUALLY_SNOW_FREE_ELEVATION = 800;
 const BENCH_REACH_METERS = 30;
+const DAYLIGHT_RESERVE_MINUTES = 30;
 /** Hikes from almost the same place are not a real choice. */
 const DISTINCT_START_METERS = 3000;
 
-type Candidate = { hike: Hike; forecast: DailyForecast; score: number };
+type Candidate = { hike: Hike; forecast: DailyForecast; estimates: [number, number]; timing: TravelTiming; score: number };
 
 function snowCheck() {
   const grid = loadWeatherGrid("H_SNOW");
@@ -41,8 +41,14 @@ function estimatedMinutes(origin: JourneyPoint, hike: Hike) {
   return 25 + distanceMeters(origin, hike.start) / 1000 * .9;
 }
 
-function shortlist(query: HikeQuery, forecasts: Awaited<ReturnType<typeof getLocalForecast>>): Candidate[] {
-  const tomorrow = addDays(swissWallTime(new Date().toISOString()).slice(0, 10), 1);
+/** Everyone should be off the path before it gets dark. */
+function endsInDaylight(hike: Hike, date: string, meeting: string) {
+  const { sunset } = SunCalc.getTimes(new Date(`${date}T12:00:00Z`), hike.start.latitude, hike.start.longitude);
+  return sunset !== null && Date.parse(addMinutes(meeting, hike.minutes + DAYLIGHT_RESERVE_MINUTES)) <= sunset.getTime();
+}
+
+function shortlist(query: HikeQuery, now: string, forecasts: Awaited<ReturnType<typeof getLocalForecast>>): Candidate[] {
+  const tomorrow = addDays(swissDay(now), 1);
   const lastDay = addDays(tomorrow, FORECAST_DAYS - 1);
   const snowFree = snowCheck();
   const candidates = (hikes as unknown as Hike[]).filter((hike) => suitsWalkers(hike, query)).flatMap((hike) => {
@@ -51,7 +57,11 @@ function shortlist(query: HikeQuery, forecasts: Awaited<ReturnType<typeof getLoc
     const forecast = bestDay(days.filter(({ date }) => inSeason(hike, date, walkable)));
     if (!forecast) return [];
     const estimates: [number, number] = [estimatedMinutes(query.origins[0], hike), estimatedMinutes(query.origins[1], hike)];
-    return Math.max(...estimates) <= query.maxTravelMinutes ? [{ hike, forecast, score: hikeScore(forecast, estimates) }] : [];
+    const longest = Math.max(...estimates);
+    if (longest > query.maxTravelMinutes) return [];
+    const timing = travelTiming(forecast.date, now, query.maxTravelMinutes);
+    if (!endsInDaylight(hike, forecast.date, timing.arriveBy ? timing.time : addMinutes(timing.time, longest))) return [];
+    return [{ hike, forecast, estimates, timing, score: hikeScore(forecast, estimates) }];
   }).sort((a, b) => b.score - a.score);
   const chosen: Candidate[] = [];
   for (const candidate of candidates) {
@@ -78,48 +88,54 @@ function publicFacts({ id, name, winter, distance, minutes, ascent, maxSlope, st
   return { id, name, winter, distance, minutes, ascent, maxSlope, start, end, url };
 }
 
-export async function discoverHikes(query: HikeQuery): Promise<HikeResult> {
+export async function discoverHikes(input: HikeQuery): Promise<HikeResult> {
+  const now = new Date().toISOString(), today = swissDay(now);
+  // A day chosen in an earlier visit may have passed.
+  const query = { ...input, date: input.date && input.date >= today ? input.date : null };
   let forecasts;
   try { forecasts = await getLocalForecast(); }
   catch (error) {
     console.error("hike-forecast", error);
     return { query, suggestions: [], message: message("walks.together.result.noForecast") };
   }
-  const candidates = shortlist(query, forecasts);
-  if (!candidates.length) return { query, suggestions: [], message: message("walks.together.result.empty") };
+  const nothingFound = message(query.date === today ? "walks.together.result.emptyToday" : "walks.together.result.empty");
+  const candidates = shortlist(query, now, forecasts);
+  if (!candidates.length) return { query, suggestions: [], message: nothingFound };
 
   const signal = AbortSignal.timeout(15_000);
   const stations = await Promise.all(query.origins.map((origin) => nearestStation(origin, signal).catch(() => undefined)));
   let timetableMissing = stations.includes(undefined);
-  /** Undefined means the timetable did not answer, null that there is no trip within the limit. */
-  const travel = async (candidate: Candidate, person: 0 | 1): Promise<HikeTravel | null | undefined> => {
+  /** Undefined means the timetable did not answer. */
+  const tripsFor = async ({ hike, timing }: Candidate, person: 0 | 1): Promise<HikeTravel[] | undefined> => {
     const station = stations[person];
-    if (!station) return station;
+    if (!station) return station === null ? [] : undefined;
     try {
-      const trip = await travelToHike(query.origins[person], station, candidate.hike.start, swissWallTimeToIso(`${candidate.forecast.date}T${MEETING_TIME}`)!, query.bufferMinutes, signal);
-      return trip && trip.minutes <= query.maxTravelMinutes ? trip : null;
+      return await tripsToHike(query.origins[person], station, hike.start, { ...query, ...timing }, signal);
     } catch {
       timetableMissing = true;
       return undefined;
     }
   };
   const evaluate = async (candidate: Candidate) => {
-    const { hike, forecast } = candidate;
+    const { hike, forecast, estimates, timing } = candidate;
     // The longer trip usually decides: ask for it first and spare the limited timetable the other.
-    const farther = distanceMeters(query.origins[0], hike.start) > distanceMeters(query.origins[1], hike.start) ? 0 : 1;
-    const longer = await travel(candidate, farther);
-    if (longer === null) return [];
-    const shorter = await travel(candidate, farther === 0 ? 1 : 0);
-    if (shorter === null) return [];
-    const [first, second] = farther === 0 ? [longer, shorter] : [shorter, longer];
+    const farther = estimates[0] > estimates[1] ? 0 : 1;
+    const longer = await tripsFor(candidate, farther);
+    if (longer?.length === 0) return [];
+    const shorter = await tripsFor(candidate, farther === 0 ? 1 : 0);
+    if (shorter?.length === 0) return [];
+    const trips = farther === 0 ? [longer, shorter] : [shorter, longer];
+    const meeting = timing.arriveBy ? timing.time : meetingAfter(trips.map((options, person) => options?.[0].arrival ?? addMinutes(timing.time, estimates[person])));
+    if (!endsInDaylight(hike, forecast.date, meeting)) return [];
+    const [first, second] = trips.map((options) => options && tripInTime(options, meeting));
     const geometry = hikeGeometry(hike.line);
     const benches = benchesAlong(hike, geometry);
-    const suggestion: HikeSuggestion = { ...publicFacts(hike), geometry, forecast, travel: [first ?? null, second ?? null], benches };
-    return [{ suggestion, score: hikeScore(forecast, [first?.minutes ?? null, second?.minutes ?? null], benches.length / (hike.minutes / 60)) }];
+    const suggestion: HikeSuggestion = { ...publicFacts(hike), geometry, meeting, forecast, travel: [first ?? null, second ?? null], benches };
+    return [{ suggestion, score: hikeScore(forecast, [first?.minutes ?? null, second?.minutes ?? null], benches.length / (hike.minutes / 60), [first, second].every((trip) => trip?.comfortable !== false)) }];
   };
   let ranked = (await Promise.all(candidates.slice(0, SUGGESTIONS).map(evaluate))).flat();
-  if (ranked.length < ENOUGH_SUGGESTIONS) ranked = [...ranked, ...(await Promise.all(candidates.slice(SUGGESTIONS).map(evaluate))).flat()];
-  if (!ranked.length) return { query, suggestions: [], message: message("walks.together.result.empty") };
+  if (ranked.length < SUGGESTIONS) ranked = [...ranked, ...(await Promise.all(candidates.slice(SUGGESTIONS).map(evaluate))).flat()];
+  if (!ranked.length) return { query, suggestions: [], message: nothingFound };
   const suggestions = ranked.sort((a, b) => b.score - a.score).slice(0, SUGGESTIONS).map(({ suggestion }) => suggestion);
   return { query, suggestions, ...(timetableMissing ? { message: message("walks.together.result.noTimetable") } : {}) };
 }

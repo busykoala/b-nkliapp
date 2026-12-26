@@ -1,14 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { Footprints, MapPin, Mountain, User } from "lucide-react";
+import { Dog, Footprints, MapPin, Mountain, User } from "lucide-react";
 import { useSheetHeadingFocus } from "@/components/use-sheet-heading-focus";
 import { BenchTrail } from "@/features/hikes/components/bench-trail";
 import { TripRow } from "@/features/hikes/components/trip-row";
 import { useHikePlanner } from "@/features/hikes/components/use-hike-planner";
-import { addDays, FORECAST_DAYS, hikeDuration, HIKE_DURATIONS, HIKE_STEEPNESS, MEETING_TIME, TRAVEL_LIMIT, type HikeDraft, type HikeQuery, type HikeSettings, type HikeSuggestion } from "@/features/hikes/model";
-import { swissWallTime } from "@/features/journey/model";
+import { addDays, FORECAST_DAYS, hikeDuration, HIKE_DURATIONS, HIKE_STEEPNESS, TRAVEL_LIMIT, type HikeDraft, type HikeQuery, type HikeSuggestion } from "@/features/hikes/model";
+import { journeyClock, swissDay } from "@/features/journey/model";
 import { TransferBuffer } from "@/features/journey/components/transfer-buffer";
 import { RouteOpening } from "@/features/routing/components/route-opening";
 import { StartPicker } from "@/features/routing/components/start-picker";
@@ -30,9 +30,9 @@ export function HikePlanner({ getMap, onSnapshot, onEnd, draft, hike }: WalkPlan
   const { origin } = draft;
   const { second, settings, result, dirty } = hike;
   useSheetHeadingFocus(title);
-  const weekday = (date: string) => t(`walks.together.weekdays.${WEEKDAYS[new Date(`${date}T12:00:00Z`).getUTCDay()]}`);
-  const today = swissWallTime(new Date().toISOString()).slice(0, 10);
-  const days = Array.from({ length: FORECAST_DAYS }, (_, index) => addDays(today, index + 1));
+  const today = swissDay(new Date().toISOString());
+  const weekday = (date: string) => date === today ? t("walks.together.today") : t(`walks.together.weekdays.${WEEKDAYS[new Date(`${date}T12:00:00Z`).getUTCDay()]}`);
+  const days = Array.from({ length: FORECAST_DAYS + 1 }, (_, index) => addDays(today, index));
 
   return <>
     <RouteOpening eyebrow={t("walks.planner.eyebrow")} title={t("walks.planner.title")} titleRef={title}><p>{t("walks.together.intro")}</p></RouteOpening>
@@ -51,7 +51,8 @@ export function HikePlanner({ getMap, onSnapshot, onEnd, draft, hike }: WalkPlan
         <label className={styles.slider}><span><strong>{t("walks.together.travel")}</strong><span>{t("walks.together.travelLimit", { duration: hikeDuration(settings.maxTravelMinutes) })}</span></span>
           <input type="range" min={TRAVEL_LIMIT.minimum} max={TRAVEL_LIMIT.maximum} step={TRAVEL_LIMIT.step} value={settings.maxTravelMinutes} aria-valuetext={t("walks.together.travelLimit", { duration: hikeDuration(settings.maxTravelMinutes) })} onChange={(event) => p.change({ maxTravelMinutes: Number(event.target.value) })} /></label>
         <TransferBuffer value={settings.bufferMinutes} onChange={(bufferMinutes) => p.change({ bufferMinutes })} />
-        <DropsToggle settings={settings} onChange={p.change} />
+        <Toggle icon={<Mountain size={18} aria-hidden="true" />} label={t("walks.together.drops")} hint={t("walks.together.dropsHint")} checked={settings.avoidDrops} onChange={(avoidDrops) => p.change({ avoidDrops })} />
+        <Toggle icon={<Dog size={18} aria-hidden="true" />} label={t("walks.together.dog")} hint={t("walks.together.dogHint")} checked={settings.withDog} onChange={(withDog) => p.change({ withDog })} />
         <button type="button" className="journey-submit" disabled={!origin || !second || p.pending} onClick={p.submit}><Footprints size={20} aria-hidden="true" />{result ? t("walks.together.update") : t("walks.together.submit")}</button>
         {p.pending && <p role="status">{t("walks.together.pending")}</p>}
         {dirty && result && <p role="status">{t("walks.together.dirty")}</p>}
@@ -70,11 +71,10 @@ export function HikePlanner({ getMap, onSnapshot, onEnd, draft, hike }: WalkPlan
   </>;
 }
 
-function DropsToggle({ settings, onChange }: { settings: HikeSettings; onChange: (patch: Partial<HikeSettings>) => void }) {
-  const t = useTranslations();
+function Toggle({ icon, label, hint, checked, onChange }: { icon: ReactNode; label: string; hint: string; checked: boolean; onChange: (checked: boolean) => void }) {
   return <label className={styles.toggle}>
-    <input type="checkbox" role="switch" checked={settings.avoidDrops} onChange={(event) => onChange({ avoidDrops: event.target.checked })} />
-    <span><strong><Mountain size={18} aria-hidden="true" /> {t("walks.together.drops")}</strong><small>{t("walks.together.dropsHint")}</small></span>
+    <input type="checkbox" role="switch" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+    <span><strong>{icon} {label}</strong><small>{hint}</small></span>
   </label>;
 }
 
@@ -91,9 +91,9 @@ function HikeCard({ hike, number, weekday, query, selected, onSelect }: {
     <p className={styles.weather}><span aria-hidden="true"><WeatherConditionIcon condition={condition} night={false} /></span><strong>{t("walks.together.result.weather", { weekday, date: formatDate(`${hike.forecast.date}T12:00:00Z`, t, "dayMonth"), condition: t(`bench.weather.conditions.${condition === "partly-cloudy" ? "partlyCloudy" : condition}`) })}{temperatureMax !== null && `, ${t("walks.together.result.temperature", { degrees: Math.round(temperatureMax) })}`}</strong></p>
     <p>{t("walks.together.result.facts", { distance: format.number(hike.distance / 1000, { maximumFractionDigits: 1 }), duration: hikeDuration(hike.minutes), ascent: hike.ascent, slope: hike.maxSlope })}</p>
     <BenchTrail benches={hike.benches} hikeMinutes={hike.minutes} />
-    <p><MapPin size={18} aria-hidden="true" /> {t("walks.together.result.meeting", { time: MEETING_TIME, place: hike.start.label })}{hike.end.stationId !== hike.start.stationId && <><br />{t("walks.together.result.end", { place: hike.end.label })}</>}</p>
+    <p><MapPin size={18} aria-hidden="true" /> {t("walks.together.result.meeting", { time: journeyClock(hike.meeting), place: hike.start.label })}{hike.end.stationId !== hike.start.stationId && <><br />{t("walks.together.result.end", { place: hike.end.label })}</>}</p>
     <section className={styles.trips} aria-label={t("walks.together.result.trips")}><h4>{t("walks.together.result.trips")}</h4><ul>{query.origins.map((person, index) =>
-      <TripRow key={[index, person.latitude, person.longitude, hike.forecast.date, query.bufferMinutes].join()} person={person} trip={hike.travel[index]} hike={hike} bufferMinutes={query.bufferMinutes} />)}</ul></section>
+      <TripRow key={[index, person.latitude, person.longitude, hike.meeting, query.bufferMinutes].join()} person={person} trip={hike.travel[index]} hike={hike} bufferMinutes={query.bufferMinutes} />)}</ul></section>
     {selected ? hike.url && <a href={hike.url} target="_blank" rel="noreferrer">{t("walks.together.result.official")}</a>
       : <button type="button" className={styles.show} onClick={onSelect}>{t("walks.together.result.show")}</button>}
   </article>;

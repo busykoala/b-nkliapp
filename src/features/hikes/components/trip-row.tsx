@@ -32,7 +32,7 @@ function TripFacts({ trip }: { trip: HikeTravel | null }) {
 function HomewardTrips({ person, hike, bufferMinutes }: { person: JourneyOrigin; hike: HikeSuggestion; bufferMinutes: HikeQuery["bufferMinutes"] }) {
   const t = useTranslations();
   const [trips, setTrips] = useState<HikeTravel[] | "loading" | "failed" | null>(null);
-  const time = homewardTime(hike.forecast.date, hike.minutes);
+  const time = homewardTime(hike);
   const load = async () => {
     setTrips("loading");
     try { setTrips(await getHomewardTrips({ end: hike.end, home: person, time, bufferMinutes })); }

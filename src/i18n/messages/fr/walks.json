@@ -154,7 +154,8 @@
       "walkToStop": "env. {minutes} min à pied jusqu’à l’arrêt",
       "walkHome": "env. {minutes} min à pied jusqu’à la maison",
       "track": "{place}, voie {platform}",
-      "stand": "{place}, quai {platform}"
+      "stand": "{place}, quai {platform}",
+      "emptyToday": "Aucune randonnée adaptée n’est encore possible aujourd’hui avant la nuit. Essayez une durée plus courte, un temps de trajet plus long ou un autre jour."
     },
     "information": "La durée correspond au temps indiqué sur les panneaux, sans pauses. Pentes et dévers sont calculés à partir de données de terrain. Vérifiez les fermetures, la neige et les conditions avant de partir ; la signalisation et la situation sur place font foi.",
     "source": "Chemins : Office fédéral des routes, cantons, Fondation SuisseMobile. Prévisions : MétéoSuisse.",
@@ -168,6 +169,9 @@
       "saturday": "Samedi"
     },
     "travel": "Temps de trajet par personne",
-    "travelLimit": "{duration} au maximum"
+    "travelLimit": "{duration} au maximum",
+    "today": "Aujourd’hui",
+    "dog": "Avec un chien",
+    "dogHint": "Uniquement des chemins faciles sans interdiction connue pour les chiens, passages rocheux, échelles ni caillebotis. Les données viennent d’OpenStreetMap et ne sont pas complètes. Prendre une laisse et respecter les panneaux."
   }
 }

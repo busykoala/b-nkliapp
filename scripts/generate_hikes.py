@@ -1,7 +1,8 @@
 """Generate the signposted hikes offered to two people who meet.
 
 Combines the official Wanderland and winter trail routes with swissALTI3D terrain,
-public transport stops and MeteoSwiss forecast points. Run it when ASTRA publishes
+public transport stops, MeteoSwiss forecast points
+and OpenStreetMap dog restrictions. Run it when ASTRA publishes
 a new edition,
 with an empty cache directory:
 
@@ -18,6 +19,7 @@ import math
 import sqlite3
 import sys
 import urllib.parse
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -25,9 +27,9 @@ import numpy as np
 import rasterio
 from pyproj import Transformer
 from scipy.spatial import cKDTree
-from shapely import wkb
-from shapely.geometry import LineString, MultiLineString
-from shapely.ops import linemerge
+from shapely import STRtree, wkb
+from shapely.geometry import LineString, MultiLineString, Polygon
+from shapely.ops import linemerge, polygonize, unary_union
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "worker"))
@@ -43,8 +45,28 @@ WANDERLAND_URL = f"{GEODATA}/ch.astra.wanderland/wanderland/wanderland_2056.gpkg
 WINTER_URL = f"{GEODATA}/ch.astra.winterwanderwege/winterwanderwege/winterwanderwege_2056.gpkg"
 FORECAST_POINTS_URL = f"{GEODATA}/ch.meteoschweiz.ogd-local-forecasting/ogd-local-forecasting_meta_point.csv"
 
+OVERPASS_URL = "https://overpass-api.de/api/interpreter"
+# Dog bans and ground that is hard on paws. The national park bans dogs without carrying the tag.
+DOG_OBSTACLES_QUERY = """
+[out:json][timeout:170];
+area["ISO3166-1"~"^(CH|LI)$"][admin_level=2]->.c;
+(
+  way(area.c)[highway][dog=no];
+  way(area.c)[highway~"^(path|footway|track|steps|via_ferrata)$"][surface~"^(rock|bare_rock|scree|metal_grid|grating)$"];
+  way(area.c)[highway][ladder=yes];
+  way(area.c)[highway=via_ferrata];
+  way(area.c)[highway~"^(path|footway)$"][sac_scale~"demanding|alpine|difficult"];
+  way(area.c)[!highway][dog=no][~"^(leisure|boundary|landuse|natural|tourism)$"~"."];
+  relation(area.c)[dog=no][~"^(leisure|boundary|landuse|natural|tourism)$"~"."];
+  relation(area.c)[boundary~"^(national_park|protected_area)$"][name="Schweizerischer Nationalpark"];
+);
+out geom;
+"""
+
 MINIMUM_MINUTES, MAXIMUM_MINUTES = 45, 240
 MAXIMUM_STOP_DISTANCE = 600
+# Paths within this reach count as the same path; short overlaps are only crossings.
+PATH_REACH_METERS, CROSSING_METERS = 8, 25
 # Faster than this, the published time leaves out part of the line, such as a boat trip.
 MAXIMUM_SPEED_KMH = 6.5
 SAMPLE_METERS = 10
@@ -254,11 +276,54 @@ def forecast_point(line: LineString, elevation: float, points: list[tuple[str, f
     return min(points, key=lambda p: math.hypot(p[1] - middle.x, p[2] - middle.y) / 1000 + abs(p[3] - elevation) / 100)[0]
 
 
+class DogObstacles:
+    """OpenStreetMap paths and areas that rule out a walk with a dog. Missing tags stay unknown."""
+
+    def __init__(self, path: Path):
+        to_lv95 = Transformer.from_crs(4326, 2056, always_xy=True)
+
+        def line(points: list[dict[str, float]]) -> LineString:
+            return LineString([to_lv95.transform(point["lon"], point["lat"]) for point in points])
+
+        paths, areas = [], []
+        response = json.loads(path.read_text())
+        # Overpass reports an aborted query as a remark beside the elements it had found.
+        if "remark" in response:
+            raise RuntimeError(f"incomplete OpenStreetMap response for dogs: {response['remark']}")
+        for element in response["elements"]:
+            if element["type"] == "relation":
+                rings = [line(member["geometry"]) for member in element["members"] if member["type"] == "way" and member["role"] in {"outer", ""}]
+                areas.extend(polygonize(unary_union(rings)))
+            elif "highway" in element["tags"]:
+                paths.append(line(element["geometry"]))
+            elif len(element["geometry"]) >= 4 and element["geometry"][0] == element["geometry"][-1]:
+                areas.append(Polygon(line(element["geometry"])))
+        if not paths or not areas:
+            raise RuntimeError("incomplete OpenStreetMap response for dogs")
+        self._paths, self._areas = STRtree(paths), STRtree(areas)
+
+    def affect(self, route: LineString) -> bool:
+        reach = route.buffer(PATH_REACH_METERS)
+        return (
+            any(self._paths.geometries[index].intersection(reach).length >= CROSSING_METERS for index in self._paths.query(reach, "intersects"))
+            or any(self._areas.geometries[index].buffer(0).intersection(route).length >= CROSSING_METERS for index in self._areas.query(route, "intersects"))
+        )
+
+
+def download_dog_obstacles(target: Path) -> Path:
+    if not target.exists():
+        body = urllib.parse.urlencode({"data": DOG_OBSTACLES_QUERY}).encode()
+        request = urllib.request.Request(OVERPASS_URL, body, {"User-Agent": "Benchly (hiking routes)"})
+        with urllib.request.urlopen(request, timeout=240) as response:
+            target.write_bytes(response.read())
+    return target
+
+
 def stop_output(stop: Stop) -> dict[str, object]:
     return {"stationId": stop.id, "label": stop.name, "latitude": round(stop.latitude, 5), "longitude": round(stop.longitude, 5)}
 
 
-def build(route: Route, terrain: Terrain, stops: list[Stop], tree: cKDTree, points, to_wgs84: Transformer) -> dict[str, object] | None:
+def build(route: Route, terrain: Terrain, stops: list[Stop], tree: cKDTree, points, dogs: DogObstacles, to_wgs84: Transformer) -> dict[str, object] | None:
     first, last = (nearest_stop(route.line.coords[index][:2], stops, tree) for index in (0, -1))
     facts = terrain_facts(route.line, terrain)
     speed = route.line.length / 1000 / (route.minutes / 60)
@@ -273,6 +338,8 @@ def build(route: Route, terrain: Terrain, stops: list[Stop], tree: cKDTree, poin
         "name": route.name or (first.name if first == last else f"{first.name} – {last.name}"),
         "winter": route.winter,
         "easy": route.easy,
+        # Marked mountain paths lead over rocks and high steps.
+        "dogs": route.easy and not dogs.affect(line),
         "distance": round(line.length),
         "minutes": route.minutes,
         "ascent": route.ascent,
@@ -308,9 +375,10 @@ def main() -> None:
         tiles = dict(filter(None, pool.map(lambda cell: download_tile(cell, cache), sorted(cells))))
 
     points = load_forecast_points(download(FORECAST_POINTS_URL, cache / "forecast-points.csv"))
+    dogs = DogObstacles(download_dog_obstacles(cache / "dog-obstacles.json"))
     to_wgs84 = Transformer.from_crs(2056, 4326, always_xy=True)
     terrain = Terrain(tiles)
-    hikes = [hike for route in routes if (hike := build(route, terrain, stops, tree, points, to_wgs84))]
+    hikes = [hike for route in routes if (hike := build(route, terrain, stops, tree, points, dogs, to_wgs84))]
     if len(hikes) < 300:
         raise RuntimeError(f"expected at least 300 hikes, generated {len(hikes)}")
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
