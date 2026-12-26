@@ -10,7 +10,7 @@
 - `scripts/generate_hikes.py` precomputes everything static into `src/features/hikes/hikes.generated.json`. Routes change about once a year, so there is no import job or table.
 - Forecasts come from the MeteoSwiss local forecast (three daily files), fetched by the web app and kept in memory for one hour.
 - At most ten candidates trigger timetable requests: one per person and hike, within the existing daily budget.
-- Everyone meets at 10:30. When that is too late today, they meet as soon as both can be there; every hike ends 30 minutes before sunset.
+- Everyone meets at the chosen time, 10:30 unless changed, and nobody arrives more than an hour early. When that time is too soon today, they meet as soon as both can be there; every hike ends 30 minutes before sunset.
 - Mild days (10 to 22 °C) rate best; heat weighs more than cold.
 - "Mit Hund" keeps easy routes without known dog bans, rock, ladders or gratings in OpenStreetMap. Missing tags stay unknown, and the interface says so.
 - "Höhenangst" keeps easy routes without a fall of 16 m within 20 m beside the path. This is calculated, not checked on site, and the interface says so.

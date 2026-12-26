@@ -18,6 +18,7 @@ test("two people find a hike from the walk planner and keep their choices after 
   await panel.getByRole("switch", { name: /Höhenangst/ }).check();
   await panel.getByRole("switch", { name: /Mit Hund/ }).check();
   await panel.getByRole("slider", { name: /Reisezeit pro Person/ }).fill("180");
+  await panel.getByRole("combobox", { name: "Treffen um" }).selectOption("11:00");
   await submit.click();
 
   const results = panel.getByRole("region", { name: "Eure Wanderungen" });
@@ -25,6 +26,7 @@ test("two people find a hike from the walk planner and keep their choices after 
   const best = results.getByRole("article").first();
   await expect(best).toContainText("Klar, 18 °C");
   await expect(best).toContainText(/Bänkli/);
+  await expect(best).toContainText("Treffpunkt 11:00 Uhr");
   await best.getByText("Hinfahrt: Fahrplan").first().click();
   await expect(best.getByText("IC 8 Richtung Zürich HB").first()).toBeVisible();
   await best.getByText("Heimfahrt: Fahrplan").first().click();

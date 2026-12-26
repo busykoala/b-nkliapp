@@ -14,7 +14,7 @@ import { discoverHikes } from "./provider";
 
 const luzern = { kind: "station", label: "Luzern", latitude: 47.0502, longitude: 8.3112, stationId: "8505001" } as const;
 const bern = { kind: "station", label: "Bern", latitude: 46.949, longitude: 7.439, stationId: "8507000" } as const;
-const query: HikeQuery = { date: "2027-05-10", duration: "short", steepness: "gentle", avoidDrops: true, withDog: false, maxTravelMinutes: 90, bufferMinutes: 6, origins: [bern, luzern] };
+const query: HikeQuery = { date: "2027-05-10", meetingTime: "10:30", duration: "short", steepness: "gentle", avoidDrops: true, withDog: false, maxTravelMinutes: 90, bufferMinutes: 6, origins: [bern, luzern] };
 
 const trip = (departure: string) => ({ departure, arrival: "2027-05-10T08:00:00.000Z", legs: [{ line: "IR 15" }], comfortable: true });
 
@@ -86,4 +86,18 @@ it("never suggests a train that has already left", async () => {
   const { suggestions: [hike] } = await planToday("2027-05-10T06:00:00.000Z");
   expect(hike.meeting).toBe("2027-05-10T08:30:00.000Z");
   expect(hike.travel[0]?.departure).toBe("2027-05-10T07:00:00.000Z");
+});
+
+it("prefers a tight change to hours of waiting at the meeting point", async () => {
+  const at = (departure: string, arrival: string, comfortable: boolean) => ({ ...trip(departure), arrival, comfortable });
+  quickTrips.mockResolvedValue([at("2027-05-10T02:42:00.000Z", "2027-05-10T04:02:00.000Z", true), at("2027-05-10T06:42:00.000Z", "2027-05-10T08:02:00.000Z", false)]);
+  const { suggestions: [hike] } = await discoverHikes(query);
+  expect(hike.travel[0]?.arrival).toBe("2027-05-10T08:02:00.000Z");
+});
+
+it("meets at the chosen time", async () => {
+  quickTrips.mockResolvedValue([{ ...trip("2027-05-10T11:00:00.000Z"), arrival: "2027-05-10T11:50:00.000Z" }]);
+  const { suggestions: [hike] } = await discoverHikes({ ...query, meetingTime: "14:00" });
+  expect(quickTrips.mock.calls[0][0]).toMatchObject({ time: "2027-05-10T12:00:00.000Z", arriveBy: true });
+  expect(hike.meeting).toBe("2027-05-10T12:00:00.000Z");
 });

@@ -7,7 +7,7 @@ import { useSheetHeadingFocus } from "@/components/use-sheet-heading-focus";
 import { BenchTrail } from "@/features/hikes/components/bench-trail";
 import { TripRow } from "@/features/hikes/components/trip-row";
 import { useHikePlanner } from "@/features/hikes/components/use-hike-planner";
-import { addDays, FORECAST_DAYS, hikeDuration, HIKE_DURATIONS, HIKE_STEEPNESS, TRAVEL_LIMIT, type HikeDraft, type HikeQuery, type HikeSuggestion } from "@/features/hikes/model";
+import { addDays, FORECAST_DAYS, hikeDuration, HIKE_DURATIONS, HIKE_STEEPNESS, MEETING_TIMES, TRAVEL_LIMIT, type HikeDraft, type HikeQuery, type HikeSuggestion } from "@/features/hikes/model";
 import { journeyClock, swissDay } from "@/features/journey/model";
 import { TransferBuffer } from "@/features/journey/components/transfer-buffer";
 import { RouteOpening } from "@/features/routing/components/route-opening";
@@ -45,7 +45,8 @@ export function HikePlanner({ getMap, onSnapshot, onEnd, draft, hike }: WalkPlan
         <div className="journey-time"><label>{t("walks.together.day")}<select value={settings.date && days.includes(settings.date) ? settings.date : ""} onChange={(event) => p.change({ date: event.target.value || null })}>
           <option value="">{t("walks.together.bestDay")}</option>
           {days.map((date) => <option key={date} value={date}>{weekday(date)}, {formatDate(`${date}T12:00:00Z`, t, "dayMonth")}</option>)}
-        </select></label></div>
+        </select></label>
+        <label>{t("walks.together.meetingTime")}<select value={settings.meetingTime} onChange={(event) => p.change({ meetingTime: event.target.value })}>{MEETING_TIMES.map((time) => <option key={time}>{time}</option>)}</select></label></div>
         <fieldset className="walk-options"><legend>{t("walks.together.duration")}</legend><div>{options(HIKE_DURATIONS).map((duration) => <button type="button" key={duration} aria-pressed={settings.duration === duration} onClick={() => p.change({ duration })}>{t(`walks.together.durations.${duration}`)}</button>)}</div></fieldset>
         <fieldset className={`walk-options ${styles.steepness}`}><legend>{t("walks.together.steepness")}</legend><div>{options(HIKE_STEEPNESS).map((steepness) => <button type="button" key={steepness} aria-pressed={settings.steepness === steepness} onClick={() => p.change({ steepness })}>{t(`walks.together.steepnesses.${steepness}`)}<small>{t("walks.together.percent", { percent: HIKE_STEEPNESS[steepness] })}</small></button>)}</div></fieldset>
         <label className={styles.slider}><span><strong>{t("walks.together.travel")}</strong><span>{t("walks.together.travelLimit", { duration: hikeDuration(settings.maxTravelMinutes) })}</span></span>

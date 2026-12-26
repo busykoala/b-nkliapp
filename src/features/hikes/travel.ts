@@ -6,6 +6,8 @@ import type { HikeSettings, HikeStop, HikeTravel, TravelTiming } from "@/feature
 
 const LEISURELY_KMH = 3;
 const WALKABLE_MINUTES = 20;
+/** A relaxed change is not worth standing around longer than this. */
+const LONGEST_WAIT_MINUTES = 60;
 type Buffer = JourneyQuery["bufferMinutes"];
 
 function walkMinutes(from: JourneyPoint, to: JourneyPoint) {
@@ -22,14 +24,21 @@ function onFoot(departure: string, arrival: string, walk: number): HikeTravel {
 
 type TravelQuery = Pick<HikeSettings, "maxTravelMinutes" | "bufferMinutes"> & TravelTiming;
 
-/** Trips within the limit, the most comfortable first: a tight change beats no hike, and is marked as such. */
+/**
+ * Trips within the limits, the most comfortable first: a tight change beats no hike, and is marked as such.
+ * Nobody should arrive long before the meeting, or leave long after the first possible trip.
+ */
 export async function tripsToHike(home: JourneyPoint, station: JourneyPoint, start: HikeStop, { time, arriveBy, leaveAfter, maxTravelMinutes, bufferMinutes }: TravelQuery, signal: AbortSignal): Promise<HikeTravel[]> {
   // The timetable has no connection between neighbouring stops.
   const direct = walkMinutes(home, start);
   if (direct <= WALKABLE_MINUTES) return [arriveBy ? onFoot(addMinutes(time, -direct), time, direct) : onFoot(time, addMinutes(time, direct), direct)];
   const walk = walkMinutes(home, station);
   const trips = await quickTrips({ from: station.stationId!, to: start.stationId, time: arriveBy ? time : addMinutes(time, walk), arriveBy, speedKmh: LEISURELY_KMH, bufferMinutes }, signal);
-  return trips.map((trip) => doorToDoor(trip, addMinutes(trip.departure, -walk), trip.arrival, walk)).filter(({ minutes, departure }) => minutes <= maxTravelMinutes && departure >= leaveAfter);
+  const possible = trips.map((trip) => doorToDoor(trip, addMinutes(trip.departure, -walk), trip.arrival, walk))
+    .filter(({ minutes, departure }) => minutes <= maxTravelMinutes && departure >= leaveAfter);
+  if (arriveBy) return possible.filter(({ arrival }) => arrival >= addMinutes(time, -LONGEST_WAIT_MINUTES));
+  const earliest = possible.map(({ arrival }) => arrival).sort()[0];
+  return possible.filter(({ arrival }) => arrival <= addMinutes(earliest, LONGEST_WAIT_MINUTES));
 }
 
 export async function travelHome(end: HikeStop, home: JourneyPoint, time: string, bufferMinutes: Buffer, signal: AbortSignal): Promise<HikeTravel[]> {

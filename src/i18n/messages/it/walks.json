@@ -125,7 +125,7 @@
     "result": {
       "title": "Le vostre escursioni",
       "order": "Prima il tempo migliore, poi viaggi brevi per entrambi.",
-      "empty": "Nessuna escursione adatta. Provate un tempo di viaggio più lungo, un’altra durata, più pendenza o un altro giorno.",
+      "empty": "Nessuna escursione adatta. Provate un tempo di viaggio più lungo, un’altra durata, più pendenza, un altro orario o un altro giorno.",
       "noForecast": "Le previsioni meteo non sono raggiungibili al momento. Riprovare più tardi.",
       "noTimetable": "L’orario non risponde completamente. Alcuni viaggi quindi mancano.",
       "winter": "Sentiero escursionistico invernale",
@@ -172,6 +172,7 @@
     "travelLimit": "al massimo {duration}",
     "today": "Oggi",
     "dog": "Con il cane",
-    "dogHint": "Solo sentieri facili senza divieti noti per i cani, passaggi rocciosi, scale a pioli o grigliati. I dati provengono da OpenStreetMap e non sono completi. Portare il guinzaglio e rispettare i cartelli."
+    "dogHint": "Solo sentieri facili senza divieti noti per i cani, passaggi rocciosi, scale a pioli o grigliati. I dati provengono da OpenStreetMap e non sono completi. Portare il guinzaglio e rispettare i cartelli.",
+    "meetingTime": "Ritrovo alle"
   }
 }

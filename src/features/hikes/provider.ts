@@ -59,7 +59,7 @@ function shortlist(query: HikeQuery, now: string, forecasts: Awaited<ReturnType<
     const estimates: [number, number] = [estimatedMinutes(query.origins[0], hike), estimatedMinutes(query.origins[1], hike)];
     const longest = Math.max(...estimates);
     if (longest > query.maxTravelMinutes) return [];
-    const timing = travelTiming(forecast.date, now, query.maxTravelMinutes);
+    const timing = travelTiming(forecast.date, now, query);
     if (!endsInDaylight(hike, forecast.date, timing.arriveBy ? timing.time : addMinutes(timing.time, longest))) return [];
     return [{ hike, forecast, estimates, timing, score: hikeScore(forecast, estimates) }];
   }).sort((a, b) => b.score - a.score);
@@ -106,7 +106,7 @@ export async function discoverHikes(input: HikeQuery): Promise<HikeResult> {
   const stations = await Promise.all(query.origins.map((origin) => nearestStation(origin, signal).catch(() => undefined)));
   let timetableMissing = stations.includes(undefined);
   /** Undefined means the timetable did not answer. */
-  const tripsFor = async ({ hike, timing }: Candidate, person: 0 | 1): Promise<HikeTravel[] | undefined> => {
+  const tripsFor = async (hike: Hike, person: 0 | 1, timing: TravelTiming): Promise<HikeTravel[] | undefined> => {
     const station = stations[person];
     if (!station) return station === null ? [] : undefined;
     try {
@@ -120,12 +120,17 @@ export async function discoverHikes(input: HikeQuery): Promise<HikeResult> {
     const { hike, forecast, estimates, timing } = candidate;
     // The longer trip usually decides: ask for it first and spare the limited timetable the other.
     const farther = estimates[0] > estimates[1] ? 0 : 1;
-    const longer = await tripsFor(candidate, farther);
+    const nearer = farther === 0 ? 1 : 0;
+    const longer = await tripsFor(hike, farther, timing);
     if (longer?.length === 0) return [];
-    const shorter = await tripsFor(candidate, farther === 0 ? 1 : 0);
+    let meeting = timing.arriveBy ? timing.time : meetingAfter([longer?.[0].arrival ?? addMinutes(timing.time, estimates[farther])]);
+    let shorter = await tripsFor(hike, nearer, { ...timing, time: meeting, arriveBy: true });
+    if (shorter?.length === 0 && !timing.arriveBy) {
+      shorter = await tripsFor(hike, nearer, timing);
+      if (shorter?.length) meeting = meetingAfter([meeting, shorter[0].arrival]);
+    }
     if (shorter?.length === 0) return [];
     const trips = farther === 0 ? [longer, shorter] : [shorter, longer];
-    const meeting = timing.arriveBy ? timing.time : meetingAfter(trips.map((options, person) => options?.[0].arrival ?? addMinutes(timing.time, estimates[person])));
     if (!endsInDaylight(hike, forecast.date, meeting)) return [];
     const [first, second] = trips.map((options) => options && tripInTime(options, meeting));
     const geometry = hikeGeometry(hike.line);

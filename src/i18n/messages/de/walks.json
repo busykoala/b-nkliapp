@@ -125,7 +125,7 @@
     "result": {
       "title": "Eure Wanderungen",
       "order": "Zuerst das schönste Wetter, dann kurze Anreisen für beide.",
-      "empty": "Keine passende Wanderung gefunden. Versucht eine längere Reisezeit, eine andere Dauer, mehr Steigung oder einen anderen Tag.",
+      "empty": "Keine passende Wanderung gefunden. Versucht eine längere Reisezeit, eine andere Dauer, mehr Steigung, eine andere Uhrzeit oder einen anderen Tag.",
       "noForecast": "Die Wetterprognose ist gerade nicht erreichbar. Bitte später nochmals versuchen.",
       "noTimetable": "Der Fahrplan antwortet gerade nicht vollständig. Die Anreise fehlt deshalb teilweise.",
       "winter": "Winterwanderweg",
@@ -172,6 +172,7 @@
     "travelLimit": "höchstens {duration}",
     "today": "Heute",
     "dog": "Mit Hund unterwegs",
-    "dogHint": "Nur einfache Wege ohne bekanntes Hundeverbot, Felspassagen, Leitern oder Gitterroste. Die Angaben stammen aus OpenStreetMap und sind nicht vollständig. Leine mitnehmen und Tafeln beachten."
+    "dogHint": "Nur einfache Wege ohne bekanntes Hundeverbot, Felspassagen, Leitern oder Gitterroste. Die Angaben stammen aus OpenStreetMap und sind nicht vollständig. Leine mitnehmen und Tafeln beachten.",
+    "meetingTime": "Treffen um"
   }
 }

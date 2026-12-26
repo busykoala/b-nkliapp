@@ -9,7 +9,8 @@ export const HIKE_DURATIONS = { short: [45, 120], medium: [120, 180], long: [180
 /** Steepest 100 m of the route, in percent. */
 export const HIKE_STEEPNESS = { gentle: 12, moderate: 20, steep: 35 } as const;
 export const FORECAST_DAYS = 7;
-const MEETING_TIME = "10:30";
+/** Every half hour from 08:00 to 16:00, Swiss time. */
+export const MEETING_TIMES = Array.from({ length: 17 }, (_, index) => `${String(8 + Math.floor(index / 2)).padStart(2, "0")}:${index % 2 ? "30" : "00"}`);
 /** Time to pack before leaving the house today. */
 const PREPARATION_MINUTES = 15;
 /** Time for lunch and benches before anyone travels home. */
@@ -26,6 +27,7 @@ export type Hike = {
 export type HikeSettings = {
   /** Swiss calendar day, or null for the day with the best weather. */
   date: string | null;
+  meetingTime: string;
   duration: keyof typeof HIKE_DURATIONS;
   steepness: keyof typeof HIKE_STEEPNESS;
   avoidDrops: boolean;
@@ -43,7 +45,7 @@ export type HikeResult = { query: HikeQuery; suggestions: HikeSuggestion[]; mess
 export type HikeDraft = { second: JourneyOrigin | null; settings: HikeSettings; result: HikeResult | null; selected: string; dirty: boolean };
 
 export const NEW_HIKE_DRAFT: HikeDraft = {
-  second: null, settings: { date: null, duration: "short", steepness: "moderate", avoidDrops: false, withDog: false, maxTravelMinutes: 120, bufferMinutes: 6 }, result: null, selected: "", dirty: false,
+  second: null, settings: { date: null, meetingTime: "10:30", duration: "short", steepness: "moderate", avoidDrops: false, withDog: false, maxTravelMinutes: 120, bufferMinutes: 6 }, result: null, selected: "", dirty: false,
 };
 
 export function hikeGeometry(line: string): [number, number][] {
@@ -119,10 +121,10 @@ export function homewardTime(hike: Pick<HikeSuggestion, "meeting" | "minutes">) 
 }
 
 export type TravelTiming = { time: string; arriveBy: boolean; leaveAfter: string };
-/** Arrive for the usual meeting time, or leave as soon as possible when it is too late for that today. */
-export function travelTiming(date: string, now: string, maxTravelMinutes: number): TravelTiming {
-  const usual = swissWallTimeToIso(`${date}T${MEETING_TIME}`)!, ready = addMinutes(now, PREPARATION_MINUTES);
-  return addMinutes(ready, maxTravelMinutes) <= usual ? { time: usual, arriveBy: true, leaveAfter: ready } : { time: ready, arriveBy: false, leaveAfter: ready };
+/** Arrive for the chosen meeting time, or leave as soon as possible when it is too late for that today. */
+export function travelTiming(date: string, now: string, { meetingTime, maxTravelMinutes }: Pick<HikeSettings, "meetingTime" | "maxTravelMinutes">): TravelTiming {
+  const wanted = swissWallTimeToIso(`${date}T${meetingTime}`)!, ready = addMinutes(now, PREPARATION_MINUTES);
+  return addMinutes(ready, maxTravelMinutes) <= wanted ? { time: wanted, arriveBy: true, leaveAfter: ready } : { time: ready, arriveBy: false, leaveAfter: ready };
 }
 
 /** The first round five minutes at which everyone has arrived. */

@@ -5,7 +5,7 @@ import type { RestStop } from "@/features/walks/model";
 
 const stop = { stationId: "1", label: "Bern", latitude: 46.9, longitude: 7.4 };
 const hike: Hike = { id: "a", name: "Weg", winter: false, easy: true, dogs: true, distance: 6000, minutes: 100, ascent: 80, maxSlope: 11, dropMeters: 0, maxElevation: 600, start: stop, end: stop, forecastPoint: "1;1", url: "", line: "7.4,46.9 7.5,46.9" };
-const settings: HikeSettings = { date: null, duration: "short", steepness: "gentle", avoidDrops: false, withDog: false, maxTravelMinutes: 120, bufferMinutes: 6 };
+const settings: HikeSettings = { date: null, meetingTime: "10:30", duration: "short", steepness: "gentle", avoidDrops: false, withDog: false, maxTravelMinutes: 120, bufferMinutes: 6 };
 const day = (date: string, condition: DailyForecast["condition"], precipitationMm = 0, temperatureMax: number | null = 15): DailyForecast => ({ date, condition, precipitationMm, temperatureMax });
 
 describe("hike filters", () => {

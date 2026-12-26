@@ -125,7 +125,7 @@
     "result": {
       "title": "Vos randonnées",
       "order": "D’abord le plus beau temps, puis des trajets courts pour les deux.",
-      "empty": "Aucune randonnée adaptée. Essayez un temps de trajet plus long, une autre durée, une pente plus forte ou un autre jour.",
+      "empty": "Aucune randonnée adaptée. Essayez un temps de trajet plus long, une autre durée, une pente plus forte, une autre heure ou un autre jour.",
       "noForecast": "Les prévisions météo sont indisponibles pour le moment. Veuillez réessayer plus tard.",
       "noTimetable": "L’horaire ne répond pas complètement. Certains trajets manquent donc.",
       "winter": "Chemin de randonnée hivernale",
@@ -172,6 +172,7 @@
     "travelLimit": "{duration} au maximum",
     "today": "Aujourd’hui",
     "dog": "Avec un chien",
-    "dogHint": "Uniquement des chemins faciles sans interdiction connue pour les chiens, passages rocheux, échelles ni caillebotis. Les données viennent d’OpenStreetMap et ne sont pas complètes. Prendre une laisse et respecter les panneaux."
+    "dogHint": "Uniquement des chemins faciles sans interdiction connue pour les chiens, passages rocheux, échelles ni caillebotis. Les données viennent d’OpenStreetMap et ne sont pas complètes. Prendre une laisse et respecter les panneaux.",
+    "meetingTime": "Se retrouver à"
   }
 }
