@@ -1,8 +1,8 @@
-# Wandern zu zweit im Bänkli-Spaziergang
+# Wandern, allein oder zu zweit, im Bänkli-Spaziergang
 
 **Why:** Two people, often elderly and living in different places, want to meet for a hike with good weather and no unpleasant surprises. One familiar entry is easier than a second feature, so this extends "Spaziergang entdecken".
 
-**Behaviour:** Adding a second start switches the planner from generated walks to signposted hikes. Filters: day (today, or the best of the next seven), duration, steepest 100 m, longest trip per person, time to change trains, "Höhenangst" and "Mit Hund". Results are ranked by weather (50%), the longer of the two trips (25%), scenery (15%) and benches per hour (10%). Each hike shows its benches as a small drawn trail. Outward and homeward timetables open inside the suggestion. A single walker sees no change apart from the new button.
+**Behaviour:** The planner first asks what to do: "Spaziergang ab hier" (generated from the doorstep) or "Wanderung mit Anreise" (signposted). A second start is an optional addition to hikes, so one person has the same choice as two. Both kinds share the order of the options, the suggestion cards, the full map with position and places to eat, and the resumed draft. Hike filters: day (today, or the best of the next seven), duration, steepest 100 m, longest trip, time to change trains, "Höhenangst" and "Mit Hund". Results are ranked by weather (50%), the longer of the two trips (25%), scenery (15%) and benches per hour (10%). Each hike shows its benches as a small drawn trail. Outward and homeward timetables open inside the suggestion.
 
 **Approaches:** Official Wanderland and winter routes were chosen over generating walks near the midpoint: they are signposted, and steepness and drops can be checked in advance. More choice comes from dividing long official stages at stops and from named OpenStreetMap trails; picking hikes by hand yields only a few dozen, and routes generated on the whole path network are not proven hikes. Public transport only, because that allows different start and end points.
 
@@ -20,6 +20,6 @@
 - "Auf der Karte zeigen" gives the route the whole screen, with the walker's own position and places to eat within 200 m. Colour and shape show whether a place is open on the day of the hike; tapping it gives the hours.
 - Places to eat come from OpenStreetMap once a week into `food_places` (`import-food-places`), apart from the bench context, so that changes never trigger enrichment. `opening_hours` evaluates the hours, including seasons and national holidays; unreadable or missing hours are shown as unknown.
 - Snow-covered summer routes are excluded; winter trails are offered from December to March.
-- Drafts keep the entries, not the results, because forecasts age.
+- Drafts keep both kinds side by side, including results, so that a reload on the way does not lose the route. Hikes show when their weather and timetable were fetched and are dropped after their day.
 
 **Not included:** driving, live closures, generated hikes, booking or sharing.

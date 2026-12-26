@@ -37,14 +37,14 @@ it("still suggests hikes and says so when the timetable fails", async () => {
   quickTrips.mockRejectedValue(new Error("offline"));
   const { suggestions, message } = await discoverHikes(query);
   expect(suggestions[0].travel[0]).toBeNull();
-  expect(message?.key).toBe("walks.together.result.noTimetable");
+  expect(message?.key).toBe("walks.hike.result.noTimetable");
 });
 
 it("leaves out hikes that take either person longer than their limit", async () => {
   quickTrips.mockResolvedValue([trip("2027-05-10T06:29:00.000Z")]);
   const { suggestions, message } = await discoverHikes(query);
   expect(suggestions).toEqual([]);
-  expect(message?.key).toBe("walks.together.result.empty");
+  expect(message?.key).toBe("walks.hike.result.empty");
 });
 
 it("accepts a tighter change when the relaxed trip exceeds the limit", async () => {
@@ -76,7 +76,7 @@ it("keeps the usual meeting time early in the morning", async () => {
 it.each(["2027-05-10T17:30:00.000Z", "2027-05-10T21:30:00.000Z"])("does not send anyone into the dark at %s", async (now) => {
   const { suggestions, message } = await planToday(now);
   expect(suggestions).toEqual([]);
-  expect(message?.key).toBe("walks.together.result.emptyToday");
+  expect(message?.key).toBe("walks.hike.result.emptyToday");
   expect(quickTrips).not.toHaveBeenCalled();
 });
 
@@ -100,4 +100,11 @@ it("meets at the chosen time", async () => {
   const { suggestions: [hike] } = await discoverHikes({ ...query, meetingTime: "14:00" });
   expect(quickTrips.mock.calls[0][0]).toMatchObject({ time: "2027-05-10T12:00:00.000Z", arriveBy: true });
   expect(hike.meeting).toBe("2027-05-10T12:00:00.000Z");
+});
+
+it("finds hikes for one person with a single timetable request", async () => {
+  quickTrips.mockResolvedValue([trip("2027-05-10T07:00:00.000Z")]);
+  const { suggestions: [hike] } = await discoverHikes({ ...query, origins: [bern] });
+  expect(hike.travel).toEqual([expect.objectContaining({ minutes: 60 })]);
+  expect(quickTrips).toHaveBeenCalledTimes(1);
 });

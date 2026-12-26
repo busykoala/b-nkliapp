@@ -42,7 +42,10 @@
     "submit": "Trouver une balade avec un banc",
     "loading": "La carte reste mobile. La recherche dure au maximum 15 secondes.",
     "dirty": "Choix modifié — le chemin affiché correspond encore aux réglages précédents.",
-    "failed": "La balade est momentanément indisponible. Patiente un peu ou change le départ."
+    "failed": "La balade est momentanément indisponible. Patiente un peu ou change le départ.",
+    "day": "Quand ?",
+    "startTime": "Départ à",
+    "now": "Maintenant"
   },
   "rest": {
     "option": " · un banc au moins toutes les {minutes} min",
@@ -54,13 +57,8 @@
     "minutes": "{minutes} min"
   },
   "results": {
-    "title": "Ta balade",
-    "choice": "{count, plural, one {Une balade au choix} other {# balades au choix}}",
-    "recommended": "Recommandé",
-    "variant": "Variante {number}",
-    "eyebrow": "Ton excursion aux bancs",
-    "summary": "env. {duration} · ↑ {ascent} m",
-    "routeSummary": "env. {duration} · {shape} · ↑ {ascent} m",
+    "title": "Tes balades",
+    "routeSummary": "{distance} km · env. {duration} · {shape} · ↑ {ascent} m",
     "t2": "Sentiers jusqu’à T2 : un pied sûr est nécessaire.",
     "start": "Ton excursion commence ici",
     "return": "Retour au point de départ",
@@ -94,15 +92,13 @@
     },
     "extras": "{count, plural, one {Et encore un autre banc à découvrir en chemin.} other {Et encore # autres bancs à découvrir en chemin.}}"
   },
-  "together": {
+  "hike": {
     "start": "À deux : ajouter un deuxième départ",
-    "intro": "Deux points de départ, un beau chemin et assez de bancs pour les deux.",
+    "intro": "De beaux chemins avec assez de bancs, accessibles en train et en bus. En solo ou à deux.",
     "first": "Premier départ",
     "second": "Deuxième départ",
-    "alone": "Finalement en solo",
-    "day": "Quand ?",
+    "alone": "Retirer le deuxième départ",
     "bestDay": "Meilleur jour de la semaine à venir",
-    "duration": "Combien de temps souhaitez-vous marcher ?",
     "durations": {
       "short": "1–2 h",
       "medium": "2–3 h",
@@ -121,11 +117,11 @@
     "update": "Actualiser les randonnées",
     "pending": "Comparaison de la météo, des chemins et des horaires …",
     "dirty": "Choix modifié. Les propositions correspondent encore aux réglages précédents.",
-    "failed": "Propositions indisponibles pour le moment. Veuillez patienter un instant et réessayer.",
+    "failed": "Propositions indisponibles pour le moment. Patiente un instant et réessaie.",
     "result": {
-      "title": "Vos randonnées",
-      "order": "D’abord le beau temps, puis des trajets courts pour les deux, de beaux paysages et des bancs.",
-      "empty": "Aucune randonnée adaptée. Essayez un temps de trajet plus long, une autre durée, une pente plus forte, une autre heure ou un autre jour.",
+      "title": "Tes randonnées",
+      "order": "D’abord le beau temps, puis un trajet court, de beaux paysages et des bancs.",
+      "empty": "Aucune randonnée adaptée. Essaie un trajet plus long, une autre durée, une pente plus forte, une autre heure ou un autre jour.",
       "noForecast": "Les prévisions météo sont indisponibles pour le moment. Veuillez réessayer plus tard.",
       "noTimetable": "L’horaire ne répond pas complètement. Certains trajets manquent donc.",
       "winter": "Chemin de randonnée hivernale",
@@ -135,9 +131,9 @@
       "lake": "{percent} % près d’un lac",
       "viewpoints": "{count, plural, one {# point de vue} other {# points de vue}}",
       "waterfalls": "{count, plural, one {# cascade} other {# cascades}}",
-      "benches": "{count, plural, =0 {Aucun banc répertorié ici. Emportez un coussin !} one {Un banc vous attend en chemin.} other {# bancs vous attendent en chemin.}}",
+      "benches": "{count, plural, =0 {Aucun banc répertorié ici. Emporte un coussin !} one {Un banc t’attend en chemin.} other {# bancs t’attendent en chemin.}}",
       "rhythm": "En moyenne une pause possible toutes les {minutes} minutes.",
-      "meeting": "Rendez-vous à {time} : {place}",
+      "meeting": "Départ à {time} : {place}",
       "end": "Arrivée : {place}",
       "trip": "{duration} · {changes, plural, =0 {direct} one {1 changement, {transfer} min disponibles} other {# changements, au moins {transfer} min à chaque fois}}",
       "onFoot": "env. {duration} à pied",
@@ -159,9 +155,10 @@
       "walkHome": "env. {minutes} min à pied jusqu’à la maison",
       "track": "{place}, voie {platform}",
       "stand": "{place}, quai {platform}",
-      "emptyToday": "Aucune randonnée adaptée n’est encore possible aujourd’hui avant la nuit. Essayez une durée plus courte, un temps de trajet plus long ou un autre jour."
+      "emptyToday": "Aucune randonnée adaptée n’est encore possible aujourd’hui avant la nuit. Essaie une durée plus courte, un trajet plus long ou un autre jour.",
+      "asOf": "Météo et horaire du {time}."
     },
-    "information": "La durée correspond au temps indiqué sur les panneaux, sans pauses ; pour les tronçons et les sentiers locaux, elle est calculée. Les chemins qui longent longtemps une route importante ou une autoroute sont exclus, dans la mesure où OpenStreetMap les connaît. Pentes et dévers sont calculés à partir de données de terrain. Vérifiez les fermetures, la neige et les conditions avant de partir ; la signalisation et la situation sur place font foi.",
+    "information": "La durée correspond au temps indiqué sur les panneaux, sans pauses ; pour les tronçons et les sentiers locaux, elle est calculée. Les chemins qui longent longtemps une route importante ou une autoroute sont exclus, dans la mesure où OpenStreetMap les connaît. Pentes et dévers sont calculés à partir de données de terrain. Vérifie les fermetures, la neige et les conditions avant de partir ; la signalisation et la situation sur place font foi.",
     "source": "Chemins : Office fédéral des routes, cantons, Fondation SuisseMobile, contributeurs d’OpenStreetMap. Prévisions : MétéoSuisse.",
     "weekdays": {
       "sunday": "Dimanche",
@@ -172,12 +169,11 @@
       "friday": "Vendredi",
       "saturday": "Samedi"
     },
-    "travel": "Temps de trajet par personne",
+    "travel": "Trajet le plus long",
     "travelLimit": "{duration} au maximum",
     "today": "Aujourd’hui",
     "dog": "Avec un chien",
-    "dogHint": "Uniquement des chemins faciles sans interdiction connue pour les chiens, passages rocheux, échelles ni caillebotis. Les données viennent d’OpenStreetMap et ne sont pas complètes. Prendre une laisse et respecter les panneaux.",
-    "meetingTime": "Se retrouver à"
+    "dogHint": "Uniquement des chemins faciles sans interdiction connue pour les chiens, passages rocheux, échelles ni caillebotis. Les données viennent d’OpenStreetMap et ne sont pas complètes. Prendre une laisse et respecter les panneaux."
   },
   "food": {
     "show": "Afficher où faire une pause",
@@ -196,5 +192,10 @@
     "unknown": "horaires inconnus",
     "since": "dès {time}",
     "note": "Données d’OpenStreetMap, sans garantie."
+  },
+  "kind": {
+    "legend": "Qu’as-tu envie de faire ?",
+    "walk": "Balade depuis ici",
+    "hike": "Randonnée avec trajet"
   }
 }

@@ -5,16 +5,14 @@ import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { getWalkSuggestions } from "@/app/actions/walks";
-import { saveWalkDraft } from "@/app/actions/walk-draft";
-import { summarizeJourney, swissWallTime, swissWallTimeToIso, type JourneyLeg, type JourneyOrigin, type JourneyPoint } from "@/features/journey/model";
-import { paintJourney, paintWalkMarks } from "@/features/journey/map";
+import { summarizeJourney, swissDay, swissWallTime, swissWallTimeToIso, type JourneyLeg, type JourneyOrigin, type JourneyPoint } from "@/features/journey/model";
+import { FULL_MAP_PADDING, paintJourney, paintWalkMarks } from "@/features/journey/map";
 import { useRouteMap, type RoutePainter } from "@/features/journey/components/use-route-map";
 import { parsePreferences, PREFERENCES_KEY } from "@/features/journey/planner";
 import type { ReturnJourney } from "@/features/journey/model";
-import type { WalkDraftSnapshot, WalkQuery, WalkResult, WalkSuggestion } from "@/features/walks/model";
-import { NEW_HIKE_DRAFT } from "@/features/hikes/model";
+import { NEW_WALK_DRAFT, type OutingKind, type WalkDraftSnapshot, type WalkQuery, type WalkResult, type WalkSuggestion } from "@/features/walks/model";
 import { pathTimes } from "@/features/routing/walking";
-import { walkDraftSaves } from "@/features/walks/draft-saves";
+import { saveDraft, settleDraftSaves } from "@/features/walks/draft-saves";
 
 export function walkLegs(s: WalkSuggestion, query: WalkQuery): JourneyLeg[] {
   const times = pathTimes(s.path, query.speed);
@@ -29,24 +27,25 @@ export function useWalkPlanner(getMap: () => MapLibreMap | null, initial: WalkDr
   const t = useTranslations();
   const [origin, setOrigin] = useState<JourneyOrigin | null>(initial?.origin ?? null);
   const [settings, setSettings] = useState(() => {
-    if (initial) return initial.settings;
-    let speed: WalkQuery["speed"] = 4.2;
+    // A start time from an earlier day has passed: begin now instead.
+    if (initial) return { ...initial.settings, time: initial.settings.time.slice(0, 10) >= swissDay(new Date().toISOString()) ? initial.settings.time : "" };
+    let { speed } = NEW_WALK_DRAFT.settings;
     try { speed = parsePreferences(localStorage.getItem(PREFERENCES_KEY)).speed; } catch {}
-    return { minutes: 50 as WalkQuery["minutes"], shape: "loop" as WalkQuery["shape"], light: "any" as WalkQuery["light"], difficulty: "easy" as WalkQuery["difficulty"], speed, time: "", maxRestMinutes: undefined as WalkQuery["maxRestMinutes"] };
+    return { ...NEW_WALK_DRAFT.settings, speed };
   });
   const [result, setResult] = useState<WalkResult | null>(initial?.result ?? null); const [selected, setSelected] = useState(initial?.selected ?? "");
   const [error, setError] = useState(""); const [dirty, setDirty] = useState(initial?.dirty ?? false); const [pending, startTransition] = useTransition();
   const [active, setActive] = useState<string | null>(null), [extras, setExtras] = useState(initial?.extras ?? false);
+  const hike = initial?.hike ?? NEW_WALK_DRAFT.hike;
   const sequence = useRef(0);
   const firstSnapshot = useRef(true);
   const chosen = result?.suggestions.find((s) => s.id === selected);
   useEffect(() => {
-    const snapshot = { origin, settings, result, selected, extras, dirty };
+    const snapshot: WalkDraftSnapshot = { kind: "walk", origin, settings, result, selected, extras, dirty, hike };
     onSnapshot(snapshot);
     if (firstSnapshot.current) { firstSnapshot.current = false; return; }
-    // Serialize writes so rapid option changes cannot restore an older choice.
-    walkDraftSaves.enqueue(() => saveWalkDraft({ origin, settings, selected, extras, dirty }));
-  }, [origin, settings, result, selected, extras, dirty, onSnapshot]);
+    saveDraft(snapshot);
+  }, [origin, settings, result, selected, extras, dirty, hike, onSnapshot]);
   const change = (patch: Partial<typeof settings>) => { sequence.current++; setSettings((s) => ({ ...s, ...patch })); setDirty(true); };
   const chooseOrigin = (p: JourneyOrigin | null) => { sequence.current++; setOrigin(p); setDirty(true); };
   const paint = useMemo<RoutePainter | null>(() => result && chosen ? (map, owner) => {
@@ -66,14 +65,18 @@ export function useWalkPlanner(getMap: () => MapLibreMap | null, initial: WalkDr
     const token = ++sequence.current; setError("");
     try { const prefs = parsePreferences(localStorage.getItem(PREFERENCES_KEY)); localStorage.setItem(PREFERENCES_KEY, JSON.stringify({ ...prefs, speed: settings.speed })); } catch {}
     startTransition(async () => {
-      try { const next = await getWalkSuggestions({ ...settings, origin, time }); if (sequence.current !== token) return; setResult(next); setSelected(next.suggestions[0]?.id ?? ""); setDirty(false); setExtras(false); setActive(null); if (next.suggestions[0]) focus(walkLegs(next.suggestions[0], next.query)); }
+      try { await settleDraftSaves(); const next = await getWalkSuggestions({ ...settings, origin, time }); if (sequence.current !== token) return; setResult(next); setSelected(next.suggestions[0]?.id ?? ""); setDirty(false); setExtras(false); setActive(null); if (next.suggestions[0]) focus(walkLegs(next.suggestions[0], next.query)); }
       catch { if (sequence.current === token) setError(t("walks.planner.failed")); }
     });
   };
   return { origin, chooseOrigin, settings, change, result, chosen, error, dirty, pending, submit, extras, toggleExtras: () => setExtras(!extras),
-    planTogether: () => onSnapshot({ origin, settings, result, selected, extras, dirty, together: NEW_HIKE_DRAFT }),
-    settleSaves: () => walkDraftSaves.settle(),
-    select: (s: WalkSuggestion) => { setSelected(s.id); setExtras(false); setActive(null); if (result) focus(walkLegs(s, result.query)); },
+    chooseKind: (kind: OutingKind) => {
+      sequence.current++;
+      const snapshot: WalkDraftSnapshot = { kind, origin, settings, result, selected, extras, dirty, hike };
+      onSnapshot(snapshot);
+      saveDraft(snapshot);
+    },
+    showOnFullMap: (s: WalkSuggestion) => { setSelected(s.id); if (s.id !== selected) setExtras(false); setActive(null); if (result) focus(walkLegs(s, result.query), FULL_MAP_PADDING); },
     focusLeg: (leg: JourneyLeg) => { setActive(leg.id); focus([leg]); },
     returnJourney: (): ReturnJourney | null => chosen && result ? { origin: { ...chosen.bench, kind: "address" }, destination: result.query.origin, time: swissWallTime(new Date(Date.parse(result.query.time) + chosen.durationSeconds * 1000).toISOString()) } : null,
   };

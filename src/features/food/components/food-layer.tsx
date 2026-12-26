@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import type { Map as MapLibreMap, MapLayerMouseEvent } from "maplibre-gl";
 import { useTranslations } from "next-intl";
 import { Coffee, X } from "lucide-react";
-import { getFoodAlongHike } from "@/app/actions/hikes";
+import { getFoodAlongRoute } from "@/app/actions/food";
 import { clearFood, FOOD_LAYER, paintFood } from "@/features/food/map";
 import type { FoodPlace, Opening } from "@/features/food/model";
-import { weekdayKey } from "@/features/hikes/model";
+import { weekdayKey } from "@/features/journey/model";
 import { formatDate } from "@/i18n/date";
 import type { Translator } from "@/i18n/types";
 import { registerOverlayDismissal } from "@/lib/overlay-dismissal";
@@ -19,9 +19,9 @@ function openingText(opening: Opening, t: Translator) {
   return t("walks.food.open", { times: opening.times.map(({ from, to }) => to ? `${from}–${to}` : t("walks.food.since", { time: from })).join(", ") });
 }
 
-/** Places for a break along the chosen hike, with their opening hours on that day. */
-export function FoodLayer({ getMap, hikeId, date, shown, visible, onVisibleChange }: {
-  getMap: () => MapLibreMap | null; hikeId: string; date: string;
+/** Places for a break along the chosen route, with their opening hours on that day. */
+export function FoodLayer({ getMap, geometry, date, shown, visible, onVisibleChange }: {
+  getMap: () => MapLibreMap | null; geometry: [number, number][]; date: string;
   /** False while the sheet covers the map; the places stay loaded. */
   shown: boolean; visible: boolean; onVisibleChange: (visible: boolean) => void;
 }) {
@@ -33,11 +33,11 @@ export function FoodLayer({ getMap, hikeId, date, shown, visible, onVisibleChang
   const selected = onMap ? places?.find(({ id }) => id === selectedId) : undefined;
 
   useEffect(() => {
-    if (!shown || places) return;
+    if (!onMap || places) return;
     let active = true;
-    getFoodAlongHike({ hikeId, date }).then((found) => { if (active) { setPlaces(found); setFailed(false); } }, () => { if (active) setFailed(true); });
+    getFoodAlongRoute({ geometry, date }).then((found) => { if (active) { setPlaces(found); setFailed(false); } }, () => { if (active) setFailed(true); });
     return () => { active = false; };
-  }, [hikeId, date, shown, places]);
+  }, [geometry, date, onMap, places]);
 
   useEffect(() => {
     const map = getMap();

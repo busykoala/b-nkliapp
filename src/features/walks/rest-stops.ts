@@ -1,11 +1,11 @@
 import { distanceMeters, type JourneyPoint } from "@/features/journey/model";
-import { pathSeconds, pathTimes, routePoint, type WalkPath } from "@/features/routing/walking";
+import { pathSeconds, pathTimes, routePoint, type TimedPath, type WalkPath } from "@/features/routing/walking";
 import type { RestStop, WalkBench, WalkQuery } from "@/features/walks/model";
 
 type Visit<T = WalkBench> = Omit<RestStop, "bench"> & { bench: T; distance: number; routeIndex: number };
 
 /** Project onto segments, retaining separate visits on an out-and-back route. */
-export function benchVisits<T extends Pick<JourneyPoint, "latitude" | "longitude">>(path: WalkPath, benches: T[], speed: number, radius = 1): Visit<T>[] {
+export function benchVisits<T extends Pick<JourneyPoint, "latitude" | "longitude">>(path: TimedPath, benches: T[], speed: number, radius = 1): Visit<T>[] {
   const times = pathTimes(path, speed);
   const visits: Visit<T>[] = [];
   for (const bench of benches) {

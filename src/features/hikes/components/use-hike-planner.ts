@@ -4,36 +4,37 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useTranslations } from "next-intl";
 import { getHikeSuggestions } from "@/app/actions/hikes";
-import { saveWalkDraft } from "@/app/actions/walk-draft";
 import { addMinutes, selectedHike, type HikeDraft, type HikeSettings, type HikeSuggestion } from "@/features/hikes/model";
 import { FULL_MAP_PADDING, paintJourney, paintWalkMarks } from "@/features/journey/map";
 import { useRouteMap, type RoutePainter } from "@/features/journey/components/use-route-map";
 import { summarizeJourney, type JourneyLeg, type JourneyOrigin } from "@/features/journey/model";
-import type { WalkDraftSnapshot } from "@/features/walks/model";
-import { walkDraftSaves } from "@/features/walks/draft-saves";
+import type { OutingKind, WalkDraftSnapshot } from "@/features/walks/model";
+import { saveDraft, settleDraftSaves } from "@/features/walks/draft-saves";
 
 function hikeLeg(hike: HikeSuggestion): JourneyLeg {
   return { id: hike.id, mode: "walk", from: hike.start, to: hike.end, departure: hike.meeting, arrival: addMinutes(hike.meeting, hike.minutes), predicted: false, durationSeconds: hike.minutes * 60, geometry: hike.geometry, geometryQuality: "routed", warnings: [] };
 }
 
 /** State lives in the shared walk draft, so benches and journeys can interrupt planning. */
-export function useHikePlanner(getMap: () => MapLibreMap | null, draft: WalkDraftSnapshot, hike: HikeDraft, onSnapshot: (draft: WalkDraftSnapshot) => void) {
+export function useHikePlanner(getMap: () => MapLibreMap | null, draft: WalkDraftSnapshot, onSnapshot: (draft: WalkDraftSnapshot) => void) {
   const t = useTranslations();
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
   const sequence = useRef(0);
-  const { origin } = draft;
+  const { origin, hike } = draft;
   const { second, settings, result } = hike;
-  const chosen = selectedHike({ together: hike });
+  const chosen = selectedHike(hike);
 
-  const save = ({ origin, settings, selected, extras, dirty, together }: WalkDraftSnapshot) => walkDraftSaves.enqueue(() => saveWalkDraft({
-    origin, settings, selected, extras, dirty, together: together ? { second: together.second, settings: together.settings } : null,
-  }));
-  const update = (patch: Partial<WalkDraftSnapshot>) => {
+  const publish = (patch: Partial<WalkDraftSnapshot>) => {
     const next = { ...draft, ...patch };
-    sequence.current++;
     onSnapshot(next);
-    save(next);
+    saveDraft(next);
+  };
+  const updateHike = (patch: Partial<HikeDraft>) => publish({ hike: { ...hike, ...patch } });
+  /** A changed question makes a running search and the shown answer outdated. */
+  const revise = (patch: Partial<HikeDraft>, origin = draft.origin) => {
+    sequence.current++;
+    publish({ origin, hike: { ...hike, ...patch, dirty: true } });
   };
   const paint = useMemo<RoutePainter | null>(() => result && chosen ? (map, owner) => {
     const painted = paintJourney(map, result.suggestions.map((suggestion) => summarizeJourney(suggestion.id, [hikeLeg(suggestion)])), chosen.id, null, owner);
@@ -48,26 +49,26 @@ export function useHikePlanner(getMap: () => MapLibreMap | null, draft: WalkDraf
   useEffect(() => { const requests = sequence; return () => { requests.current++; }; }, []);
 
   const submit = () => {
-    if (!origin || !second) return;
+    if (!origin) return;
     const token = ++sequence.current;
     setError("");
     startTransition(async () => {
       try {
-        const next = await getHikeSuggestions({ ...settings, origins: [origin, second] });
+        await settleDraftSaves();
+        const next = await getHikeSuggestions({ ...settings, origins: second ? [origin, second] : [origin] });
         if (sequence.current !== token) return;
         const best = next.suggestions[0];
-        onSnapshot({ ...draft, together: { ...hike, result: next, selected: best?.id ?? "", dirty: false } });
+        updateHike({ result: next, selected: best?.id ?? "", dirty: false });
         if (best) focus([hikeLeg(best)]);
-      } catch { if (sequence.current === token) setError(t("walks.together.failed")); }
+      } catch { if (sequence.current === token) setError(t("walks.hike.failed")); }
     });
   };
   return {
     chosen, error, pending, submit,
-    chooseFirst: (point: JourneyOrigin | null) => update({ origin: point, together: { ...hike, dirty: true } }),
-    chooseSecond: (point: JourneyOrigin | null) => update({ together: { ...hike, second: point, dirty: true } }),
-    change: (patch: Partial<HikeSettings>) => update({ together: { ...hike, settings: { ...settings, ...patch }, dirty: true } }),
-    showOnFullMap: (suggestion: HikeSuggestion) => { onSnapshot({ ...draft, together: { ...hike, selected: suggestion.id } }); focus([hikeLeg(suggestion)], FULL_MAP_PADDING); },
-    leave: () => update({ together: null }),
-    settleSaves: () => walkDraftSaves.settle(),
+    chooseFirst: (point: JourneyOrigin | null) => revise({}, point),
+    chooseSecond: (point: JourneyOrigin | null) => revise({ second: point }),
+    change: (patch: Partial<HikeSettings>) => revise({ settings: { ...settings, ...patch } }),
+    showOnFullMap: (suggestion: HikeSuggestion) => { updateHike({ selected: suggestion.id }); focus([hikeLeg(suggestion)], FULL_MAP_PADDING); },
+    chooseKind: (kind: OutingKind) => { sequence.current++; publish({ kind }); },
   };
 }

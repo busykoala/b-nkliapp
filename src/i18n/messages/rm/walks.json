@@ -42,7 +42,10 @@
     "submit": "Chattar ina spassegiada cun banc",
     "loading": "La carta resta movibla. La tschertga dura maximalmain 15 secundas.",
     "dirty": "Tscherna midada — la via mussada vala anc per ils parameters precedents.",
-    "failed": "Spassegiada actualmain betg disponibla. Spetgar in mument u midar la partenza."
+    "failed": "Spassegiada actualmain betg disponibla. Spetgar in mument u midar la partenza.",
+    "day": "Cura?",
+    "startTime": "Partenza a las",
+    "now": "Ussa"
   },
   "rest": {
     "option": " · in banc almain mintga {minutes} min",
@@ -54,13 +57,8 @@
     "minutes": "{minutes} min"
   },
   "results": {
-    "title": "Tia spassegiada",
-    "choice": "{count, plural, one {Ina spassegiada da tscherner} other {# spassegiadas da tscherner}}",
-    "recommended": "Recumandà",
-    "variant": "Varianta {number}",
-    "eyebrow": "Tia excursiun als bancs",
-    "summary": "ca. {duration} · ↑ {ascent} m",
-    "routeSummary": "ca. {duration} · {shape} · ↑ {ascent} m",
+    "title": "Tias spassegiadas",
+    "routeSummary": "{distance} km · ca. {duration} · {shape} · ↑ {ascent} m",
     "t2": "Sendas fin T2: pass segir necessari.",
     "start": "Qua cumenza tia excursiun",
     "return": "Enavos al punct da partenza",
@@ -94,15 +92,13 @@
     },
     "extras": "{count, plural, one {E sin via anc in ulteriur banc da scuvrir.} other {E sin via anc # ulteriurs bancs da scuvrir.}}"
   },
-  "together": {
+  "hike": {
     "start": "En dus: agiuntar in segund punct da partenza",
-    "intro": "Dus puncts da partenza, ina bella via ed avunda bancs per tuts dus.",
+    "intro": "Bellas sendas cun avunda bancs, cuntanschiblas cun tren e bus. Sulet u en dus.",
     "first": "Emprima partenza",
     "second": "Segunda partenza",
-    "alone": "Plitost sulet",
-    "day": "Cura?",
+    "alone": "Allontanar la segunda partenza",
     "bestDay": "Meglier di da l’emna proxima",
-    "duration": "Quant ditg vulais vus ir?",
     "durations": {
       "short": "1–2 uras",
       "medium": "2–3 uras",
@@ -121,11 +117,11 @@
     "update": "Actualisar las excursiuns",
     "pending": "L’aura, las sendas e l’urari vegnan cumparegliads …",
     "dirty": "Tscherna midada. Las propostas valan anc per ils parameters precedents.",
-    "failed": "Propostas actualmain betg disponiblas. Spetgai in mument ed empruvai anc ina giada.",
+    "failed": "Propostas actualmain betg disponiblas. Spetga in mument ed emprova anc ina giada.",
     "result": {
-      "title": "Vossas excursiuns",
-      "order": "L’emprim bell’aura, lura viadis curts per tuts dus, bellas vistas e bancs.",
-      "empty": "Chattà nagina excursiun adattada. Empruvai in temp da viadi pli lung, in’autra durada, dapli pendenza, in’autra ura u in auter di.",
+      "title": "Tias excursiuns",
+      "order": "L’emprim bell’aura, lura in viadi curt, bellas vistas e bancs.",
+      "empty": "Chattà nagina excursiun adattada. Emprova in viadi pli lung, in’autra durada, dapli pendenza, in’autra ura u in auter di.",
       "noForecast": "La previsiun da l’aura n’è actualmain betg cuntanschibla. Empruvai pli tard anc ina giada.",
       "noTimetable": "L’urari na respunda betg cumplettamain. Perquai mancan tscherts viadis.",
       "winter": "Senda d’enviern",
@@ -135,9 +131,9 @@
       "lake": "{percent} % datiers d’in lai",
       "viewpoints": "{count, plural, one {# punct da vista} other {# puncts da vista}}",
       "waterfalls": "{count, plural, one {# cascada} other {# cascadas}}",
-      "benches": "{count, plural, =0 {Qua n’è registrà nagin banc. Prendai cun vus in plimatsch da seser!} one {In banc as spetga per via.} other {# bancs as spetgan per via.}}",
+      "benches": "{count, plural, =0 {Qua n’è registrà nagin banc. Prenda cun tai in plimatsch da seser!} one {In banc ta spetga per via.} other {# bancs ta spetgan per via.}}",
       "rhythm": "En media ina pausa pussaivla mintga {minutes} minutas.",
-      "meeting": "Lieu d’inscunter a las {time}: {place}",
+      "meeting": "Partenza a las {time}: {place}",
       "end": "Arrivada: {place}",
       "trip": "{duration} · {changes, plural, =0 {direct} one {1 midada, {transfer} min temp} other {# midadas, mintgamai almain {transfer} min temp}}",
       "onFoot": "ca. {duration} a pe",
@@ -159,9 +155,10 @@
       "walkHome": "ca. {minutes} min a pe fin a chasa",
       "track": "{place}, binari {platform}",
       "stand": "{place}, perrun {platform}",
-      "emptyToday": "Oz n’è pli pussaivla nagina excursiun adattada avant la notg. Empruvai ina durada pli curta, in temp da viadi pli lung u in auter di."
+      "emptyToday": "Oz n’è pli pussaivla nagina excursiun adattada avant la notg. Emprova ina durada pli curta, in viadi pli lung u in auter di.",
+      "asOf": "Aura ed urari dals {time}."
     },
-    "information": "La durada correspunda al temp sin ils mussavias, senza pausas; per parts da rutas e sendas localas è ella calculada. Sendas che van ditg sper vias grondas u autostradas èn exclusas, uschè lunsch che OpenStreetMap las enconuscha. Pendenzas e spundas èn calculadas or da datas dal terren. Controllai avant la partenza serradas, naiv e cundiziuns; decisivas èn la signalisaziun e la situaziun al lieu.",
+    "information": "La durada correspunda al temp sin ils mussavias, senza pausas; per parts da rutas e sendas localas è ella calculada. Sendas che van ditg sper vias grondas u autostradas èn exclusas, uschè lunsch che OpenStreetMap las enconuscha. Pendenzas e spundas èn calculadas or da datas dal terren. Controllescha avant la partenza serradas, naiv e cundiziuns; decisivas èn la signalisaziun e la situaziun al lieu.",
     "source": "Sendas: Uffizi federal da vias, chantuns, Fundaziun SvizraMobila, contribuents dad OpenStreetMap. Previsiun: MeteoSvizra.",
     "weekdays": {
       "sunday": "Dumengia",
@@ -172,12 +169,11 @@
       "friday": "Venderdi",
       "saturday": "Sonda"
     },
-    "travel": "Temp da viadi per persuna",
+    "travel": "Viadi il pli lung",
     "travelLimit": "maximalmain {duration}",
     "today": "Oz",
     "dog": "Cun in chaun",
-    "dogHint": "Mo sendas simplas senza scumond enconuschent per chauns, passadis da grip, stgalas u gradellas. Las indicaziuns derivan dad OpenStreetMap e n’èn betg cumplettas. Prender ina corda e respectar las tavlas.",
-    "meetingTime": "Inscunter a las"
+    "dogHint": "Mo sendas simplas senza scumond enconuschent per chauns, passadis da grip, stgalas u gradellas. Las indicaziuns derivan dad OpenStreetMap e n’èn betg cumplettas. Prender ina corda e respectar las tavlas."
   },
   "food": {
     "show": "Mussar nua ch’ins po far ina pausa",
@@ -196,5 +192,10 @@
     "unknown": "uras d’avertura betg enconuschentas",
     "since": "a partir da las {time}",
     "note": "Datas dad OpenStreetMap, senza garanzia."
+  },
+  "kind": {
+    "legend": "Tge has ti en il senn?",
+    "walk": "Spassegiada da qua",
+    "hike": "Excursiun cun viadi"
   }
 }

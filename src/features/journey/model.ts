@@ -88,3 +88,19 @@ export function swissWallTimeToIso(wall: string): string | null {
   }
   return null;
 }
+
+export function addDays(date: string, days: number) {
+  const day = new Date(`${date}T12:00:00Z`);
+  day.setUTCDate(day.getUTCDate() + days);
+  return day.toISOString().slice(0, 10);
+}
+
+const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
+export function weekdayKey(date: string) {
+  return `walks.hike.weekdays.${WEEKDAYS[new Date(`${date}T12:00:00Z`).getUTCDay()]}` as const;
+}
+
+/** Every half hour from the first to the last full hour. */
+export function halfHours(first: number, last: number) {
+  return Array.from({ length: (last - first) * 2 + 1 }, (_, index) => `${String(first + Math.floor(index / 2)).padStart(2, "0")}:${index % 2 ? "30" : "00"}`);
+}

@@ -34,9 +34,11 @@ export function routeAccessibility(path: Pick<WalkPath, "geometry" | "details">)
     surfaces,
   };
 }
-export function pathSeconds(path: WalkPath, speed: number) { return Math.ceil(path.referenceSeconds * 5 / speed - 1e-9); }
+/** What the timing of a route depends on. */
+export type TimedPath = Pick<WalkPath, "geometry" | "referenceSeconds" | "details">;
+export function pathSeconds(path: Pick<TimedPath, "referenceSeconds">, speed: number) { return Math.ceil(path.referenceSeconds * 5 / speed - 1e-9); }
 /** Cumulative slope-aware times, using path-detail intervals rather than vertex count. */
-export function pathTimes(path: WalkPath, speed: number): number[] {
+export function pathTimes(path: TimedPath, speed: number): number[] {
   const distances = [0];
   for (let i = 1; i < path.geometry.length; i++) distances.push(distances[i - 1] + distanceMeters(routePoint(path.geometry[i - 1]), routePoint(path.geometry[i])));
   const total = distances.at(-1) ?? 0;
@@ -59,6 +61,10 @@ export function nearestRoutePoint(path: WalkPath, point: JourneyPoint) {
   let index = 0, distance = Infinity;
   path.geometry.forEach((p, i) => { const d = distanceMeters(routePoint(p), point); if (d < distance) { index = i; distance = d; } });
   return { index, distance, point: routePoint(path.geometry[index]) };
+}
+export function routeBounds(geometry: [number, number][], margin: number) {
+  const longitudes = geometry.map(([longitude]) => longitude), latitudes = geometry.map(([, latitude]) => latitude);
+  return { south: Math.min(...latitudes) - margin, north: Math.max(...latitudes) + margin, west: Math.min(...longitudes) - margin, east: Math.max(...longitudes) + margin };
 }
 /** Undirected segment cells: repeated return sections must not count as variety. */
 export function routeCells(path: WalkPath): Set<string> {

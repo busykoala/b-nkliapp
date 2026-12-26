@@ -6,7 +6,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState, type Componen
 import type { GeoJSONSource, Map as MapLibreMap, MapLayerMouseEvent } from "maplibre-gl";
 import { Crosshair, Info, List, MapPin, SlidersHorizontal, X } from "lucide-react";
 import type { ReturnJourney } from "@/features/journey/model";
-import { hasRoute, type WalkDraftSnapshot } from "@/features/walks/model";
+import { outingOnMap, type WalkDraftSnapshot } from "@/features/walks/model";
 import { discardWalkDraft, getWalkDraft } from "@/app/actions/walk-draft";
 import { useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
@@ -40,8 +40,8 @@ import { useMapLocation } from "./use-map-location";
 import { LocationControl } from "./location-control";
 import { requestUserPosition } from "@/lib/geolocation";
 import { translateMessage } from "@/i18n/message";
-import { selectedHike } from "@/features/hikes/model";
-import { FoodLayer } from "@/features/hikes/components/food-layer";
+import { swissDay } from "@/features/journey/model";
+import { FoodLayer } from "@/features/food/components/food-layer";
 import { BenchResultsList } from "./bench-results-list";
 type LastInspectedBench = Pick<BenchDetail, "id" | "longitude" | "latitude">;
 
@@ -301,8 +301,8 @@ export function MapExplorer({ user, initialBench = null }: { user: CurrentUser |
     beginPlacement(latitude, longitude);
   }, [beginPlacement]);
 
-  const hike = selectedHike(walkDraft);
-  const onRoute = walkOpen && hasRoute(walkDraft);
+  const outing = outingOnMap(walkDraft, swissDay(new Date().toISOString()), t);
+  const onRoute = walkOpen && Boolean(outing);
   const locationBlocked = Boolean(selectedId || journeyOpen || (walkOpen && !onRoute) || returnJourney || addStage || listOpen || facilityFocus || filterOpen);
   const walkingMap = onRoute && walkMinimized;
   const walkingMapRef = useRef(walkingMap);
@@ -672,7 +672,7 @@ export function MapExplorer({ user, initialBench = null }: { user: CurrentUser |
     setWalkOpen(true);
   };
   const endWalk = () => {
-    void discardWalkDraft().then(() => { walkPresentationRef.current = null; setWalkMinimized(false); setWalkDraft(null); setWalkOpen(false); setReturnJourney(null); })
+    return discardWalkDraft().then(() => { walkPresentationRef.current = null; setWalkMinimized(false); setWalkDraft(null); setWalkOpen(false); setReturnJourney(null); })
       .catch(() => setMessage(t("walks.planner.failed")));
   };
   const openList = () => {
@@ -883,11 +883,11 @@ export function MapExplorer({ user, initialBench = null }: { user: CurrentUser |
           closeList();
           if (returnContext) openBenchTask(item.id, returnContext, true, item);
         }} />}
-      {onRoute && hike && <FoodLayer key={`${hike.id}-${hike.forecast.date}`} shown={walkingMap} getMap={getJourneyMap} hikeId={hike.id} date={hike.forecast.date} visible={foodVisible} onVisibleChange={setFoodVisible} />}
-      {walkOpen && walkDraftLoaded && <WalkPlannerShell routeName={hike?.name} presentation={walkPresentationRef.current} onPresentationChange={(presentation) => { walkPresentationRef.current = presentation; setWalkMinimized(presentation.snap === "peek"); }} onClose={() => setWalkOpen(false)}>{(_snap, setSnap) => <WalkPlannerBody getMap={getJourneyMap} initial={walkDraft} onSnapshot={updateWalkDraft} onEnd={endWalk} onReturn={(value) => { setWalkOpen(false); setReturnJourney(value); }} onInspectBench={(id) => { setWalkOpen(false); openBenchTask(id, { kind: "walk" }, true); }} onShowMap={() => setSnap("peek")} />}</WalkPlannerShell>}
+      {onRoute && outing && <FoodLayer key={outing.id} shown={walkingMap} getMap={getJourneyMap} geometry={outing.geometry} date={outing.date} visible={foodVisible} onVisibleChange={setFoodVisible} />}
+      {walkOpen && walkDraftLoaded && <WalkPlannerShell routeName={outing?.name} presentation={walkPresentationRef.current} onPresentationChange={(presentation) => { walkPresentationRef.current = presentation; setWalkMinimized(presentation.snap === "peek"); }} onClose={() => setWalkOpen(false)}>{(_snap, setSnap) => <WalkPlannerBody getMap={getJourneyMap} initial={walkDraft} onSnapshot={updateWalkDraft} onEnd={endWalk} onReturn={(value) => { setWalkOpen(false); setReturnJourney(value); }} onInspectBench={(id) => { setWalkOpen(false); openBenchTask(id, { kind: "walk" }, true); }} onShowMap={() => setSnap("peek")} />}</WalkPlannerShell>}
       {returnJourney && <JourneyPlannerShell onClose={() => { setReturnJourney(null); setWalkOpen(true); }}><JourneyPlannerBody key="return" bench={{ id: "return", title: pointLabel(returnJourney.destination, t) }} initial={returnJourney} getMap={getJourneyMap} /></JourneyPlannerShell>}
       {journeyOpen && bench && <JourneyPlannerShell presentation={journeyPresentationRef.current} onPresentationChange={(presentation) => { journeyPresentationRef.current = presentation; }} onClose={() => setJourneyOpen(false)}><JourneyPlannerBody key={bench.id} bench={bench} draft={journeyDraft} onSnapshot={updateJourneyDraft} getMap={getJourneyMap} /></JourneyPlannerShell>}
-      {selectedId && !journeyOpen && !walkOpen && !returnJourney && <BenchSheet created={createdBenchId === selectedId} initiallyExpanded={searchParams.get("bank") === selectedId} returnTarget={benchReturn.kind} presentation={benchPresentationRef.current} onPresentationChange={(presentation) => { benchPresentationRef.current = presentation; }} bench={bench} loading={detailLoading} error={detailError} onRetry={() => void selectBench(selectedId)} onBenchChange={refreshSelectedBench} onJourney={() => { if (journeyDraft?.benchId !== selectedId) journeyPresentationRef.current = null; setJourneyOpen(true); }} onResumeWalk={walkDraft?.result || walkDraft?.together?.result ? openWalk : undefined} onLocateAmenity={locateAmenity} user={user} onClose={closeBenchFromUi} />}
+      {selectedId && !journeyOpen && !walkOpen && !returnJourney && <BenchSheet created={createdBenchId === selectedId} initiallyExpanded={searchParams.get("bank") === selectedId} returnTarget={benchReturn.kind} presentation={benchPresentationRef.current} onPresentationChange={(presentation) => { benchPresentationRef.current = presentation; }} bench={bench} loading={detailLoading} error={detailError} onRetry={() => void selectBench(selectedId)} onBenchChange={refreshSelectedBench} onJourney={() => { if (journeyDraft?.benchId !== selectedId) journeyPresentationRef.current = null; setJourneyOpen(true); }} onResumeWalk={walkDraft?.result || walkDraft?.hike.result ? openWalk : undefined} onLocateAmenity={locateAmenity} user={user} onClose={closeBenchFromUi} />}
       {facilityFocus && <section className="amenity-map-callout" aria-label={t("bench.summary.mapLocation")}>
         <MapPin size={20} /><div><small>{t("bench.summary.nearbyTitle")}</small><strong>{t(facilityFocus.amenity.category === "toilets" ? "knowledge.amenities.toilets" : facilityFocus.amenity.category === "fountain" ? "knowledge.amenities.fountain" : "knowledge.amenities.drinking_water")}</strong><span>{t("bench.summary.straightLine", {distance: Math.round(facilityFocus.amenity.distanceMeters!)})}</span></div>
         <button type="button" onClick={returnFromAmenity}>{t("bench.summary.returnToBench")}</button>

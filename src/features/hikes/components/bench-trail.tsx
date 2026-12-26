@@ -15,6 +15,6 @@ export function BenchTrail({ benches, hikeMinutes }: { benches: RestStop[]; hike
     <div className={styles.trail} aria-hidden="true">
       {benchSlots(benches, hikeMinutes, SLOTS).map((slot) => <img key={slot} src="/map-art/markers/bench.webp" width="34" height="34" alt="" style={{ gridColumn: slot + 1 }} />)}
     </div>
-    <p><strong>{t("walks.together.result.benches", { count: benches.length })}</strong>{benches.length > 1 && minutesBetween > 0 && <> {t("walks.together.result.rhythm", { minutes: minutesBetween })}</>}</p>
+    <p><strong>{t("walks.hike.result.benches", { count: benches.length })}</strong>{benches.length > 1 && minutesBetween > 0 && <> {t("walks.hike.result.rhythm", { minutes: minutesBetween })}</>}</p>
   </div>;
 }

@@ -35,6 +35,7 @@ test("a chosen hike fills the screen with the walker's position and open cafés"
   await page.goto("/");
   await page.getByRole("button", { name: "Unterwegs", exact: true }).click();
   const panel = page.getByRole("complementary", { name: "Spaziergang entdecken" });
+  await panel.getByRole("button", { name: "Wanderung mit Anreise" }).click();
   await panel.getByRole("button", { name: "Zu zweit: zweiten Start hinzufügen" }).click();
   for (const [group, query, option] of [["Erster Start", "Bern", "Bern Haltestelle"], ["Zweiter Start", "Zürich", "Bahnhofplatz 1, Zürich Adresse"]]) {
     const start = panel.getByRole("group", { name: group });
@@ -74,6 +75,29 @@ test("a chosen hike fills the screen with the walker's position and open cafés"
   await page.screenshot({ path: testInfo.outputPath("hike-location.png") });
 
   await panel.getByRole("button", { name: /Ganz öffnen|vergrössern/ }).click();
-  await expect(panel.getByRole("region", { name: "Eure Wanderungen" })).toBeVisible();
+  await expect(panel.getByRole("region", { name: "Deine Wanderungen" })).toBeVisible();
   await expect(search).toBeVisible();
+});
+
+test("a walk from the doorstep offers the same full map", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Unterwegs", exact: true }).click();
+  const panel = page.getByRole("complementary", { name: "Spaziergang entdecken" });
+  await panel.getByRole("combobox", { name: "Start: Adresse oder Haltestelle" }).fill("Zürich");
+  await panel.getByRole("option", { name: "Bahnhofplatz 1, Zürich Adresse" }).click();
+  await panel.getByRole("button", { name: "Bänkli-Spaziergang finden" }).click();
+  const chosen = panel.getByRole("article").nth(1);
+  await expect(chosen).toBeVisible({ timeout: 18_000 });
+  const name = (await chosen.getByRole("heading").first().innerText()).replace(/^\d+\. /, "");
+  const food = page.waitForResponse((response) => response.request().method() === "POST" && Boolean(response.request().postData()?.includes("geometry")));
+  await chosen.getByRole("button", { name: "Auf der Karte zeigen" }).click();
+  expect((await food).ok()).toBe(true);
+  await expect(panel).toHaveAttribute("data-snap", "peek");
+  await expect(panel).toContainText(name);
+  await expect(page.getByRole("button", { name: "Einkehrmöglichkeiten ausblenden" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Meinen Standort anzeigen", exact: true })).toBeVisible();
+  await panel.getByRole("button", { name: /Ganz öffnen|vergrössern/ }).click();
+  await expect(chosen).toHaveAttribute("data-selected", "true");
+  await expect(chosen.getByText("Wegbeschreibung")).toBeVisible();
 });

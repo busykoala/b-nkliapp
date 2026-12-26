@@ -42,7 +42,10 @@
     "submit": "Trova una passeggiata con panchina",
     "loading": "La mappa resta mobile. La ricerca dura al massimo 15 secondi.",
     "dirty": "Scelta modificata: il percorso mostrato usa ancora le impostazioni precedenti.",
-    "failed": "Passeggiata momentaneamente non disponibile. Attendi un momento o cambia la partenza."
+    "failed": "Passeggiata momentaneamente non disponibile. Attendi un momento o cambia la partenza.",
+    "day": "Quando?",
+    "startTime": "Partenza alle",
+    "now": "Adesso"
   },
   "rest": {
     "option": " · una panchina almeno ogni {minutes} min",
@@ -54,13 +57,8 @@
     "minutes": "{minutes} min"
   },
   "results": {
-    "title": "La tua passeggiata",
-    "choice": "{count, plural, one {Una passeggiata da scegliere} other {# passeggiate da scegliere}}",
-    "recommended": "Consigliata",
-    "variant": "Variante {number}",
-    "eyebrow": "La tua gita alle panchine",
-    "summary": "circa {duration} · ↑ {ascent} m",
-    "routeSummary": "circa {duration} · {shape} · ↑ {ascent} m",
+    "title": "Le tue passeggiate",
+    "routeSummary": "{distance} km · circa {duration} · {shape} · ↑ {ascent} m",
     "t2": "Sentieri fino a T2: passo sicuro richiesto.",
     "start": "La tua gita inizia qui",
     "return": "Ritorno al punto di partenza",
@@ -94,15 +92,13 @@
     },
     "extras": "{count, plural, one {E lungo il percorso ancora un’altra panchina da scoprire.} other {E lungo il percorso ancora # altre panchine da scoprire.}}"
   },
-  "together": {
+  "hike": {
     "start": "In due: aggiungere una seconda partenza",
-    "intro": "Due punti di partenza, un bel sentiero e abbastanza panchine per entrambi.",
+    "intro": "Bei sentieri con abbastanza panchine, raggiungibili in treno e in bus. Da soli o in due.",
     "first": "Prima partenza",
     "second": "Seconda partenza",
-    "alone": "Meglio da solo",
-    "day": "Quando?",
+    "alone": "Togliere la seconda partenza",
     "bestDay": "Giorno migliore della prossima settimana",
-    "duration": "Quanto tempo volete camminare?",
     "durations": {
       "short": "1–2 ore",
       "medium": "2–3 ore",
@@ -121,11 +117,11 @@
     "update": "Aggiornare le escursioni",
     "pending": "Confronto di meteo, sentieri e orari …",
     "dirty": "Scelta modificata. Le proposte valgono ancora per le impostazioni precedenti.",
-    "failed": "Proposte al momento non disponibili. Attendere un attimo e riprovare.",
+    "failed": "Proposte al momento non disponibili. Attendi un attimo e riprova.",
     "result": {
-      "title": "Le vostre escursioni",
-      "order": "Prima il bel tempo, poi viaggi brevi per entrambi, bei paesaggi e panchine.",
-      "empty": "Nessuna escursione adatta. Provate un tempo di viaggio più lungo, un’altra durata, più pendenza, un altro orario o un altro giorno.",
+      "title": "Le tue escursioni",
+      "order": "Prima il bel tempo, poi un viaggio breve, bei paesaggi e panchine.",
+      "empty": "Nessuna escursione adatta. Prova un viaggio più lungo, un’altra durata, più pendenza, un altro orario o un altro giorno.",
       "noForecast": "Le previsioni meteo non sono raggiungibili al momento. Riprovare più tardi.",
       "noTimetable": "L’orario non risponde completamente. Alcuni viaggi quindi mancano.",
       "winter": "Sentiero escursionistico invernale",
@@ -135,9 +131,9 @@
       "lake": "{percent}% vicino a un lago",
       "viewpoints": "{count, plural, one {# punto panoramico} other {# punti panoramici}}",
       "waterfalls": "{count, plural, one {# cascata} other {# cascate}}",
-      "benches": "{count, plural, =0 {Qui non è registrata nessuna panchina. Portate un cuscino!} one {Una panchina vi aspetta lungo il cammino.} other {# panchine vi aspettano lungo il cammino.}}",
+      "benches": "{count, plural, =0 {Qui non è registrata nessuna panchina. Porta un cuscino!} one {Una panchina ti aspetta lungo il cammino.} other {# panchine ti aspettano lungo il cammino.}}",
       "rhythm": "In media una pausa possibile ogni {minutes} minuti.",
-      "meeting": "Ritrovo alle {time}: {place}",
+      "meeting": "Partenza alle {time}: {place}",
       "end": "Arrivo: {place}",
       "trip": "{duration} · {changes, plural, =0 {diretto} one {1 cambio, {transfer} min a disposizione} other {# cambi, almeno {transfer} min ciascuno}}",
       "onFoot": "ca. {duration} a piedi",
@@ -159,9 +155,10 @@
       "walkHome": "ca. {minutes} min a piedi fino a casa",
       "track": "{place}, binario {platform}",
       "stand": "{place}, corsia {platform}",
-      "emptyToday": "Oggi non è più possibile un’escursione adatta prima del buio. Provate una durata più breve, un tempo di viaggio più lungo o un altro giorno."
+      "emptyToday": "Oggi non è più possibile un’escursione adatta prima del buio. Prova una durata più breve, un viaggio più lungo o un altro giorno.",
+      "asOf": "Meteo e orario del {time}."
     },
-    "information": "La durata corrisponde al tempo indicato sui cartelli, senza pause; per i tratti parziali e i sentieri locali è calcolata. I sentieri che costeggiano a lungo strade importanti o autostrade sono esclusi, per quanto noto a OpenStreetMap. Pendenze e pendii sono calcolati da dati del terreno. Prima di partire verificate chiusure, neve e condizioni; fanno stato la segnaletica e la situazione sul posto.",
+    "information": "La durata corrisponde al tempo indicato sui cartelli, senza pause; per i tratti parziali e i sentieri locali è calcolata. I sentieri che costeggiano a lungo strade importanti o autostrade sono esclusi, per quanto noto a OpenStreetMap. Pendenze e pendii sono calcolati da dati del terreno. Prima di partire verifica chiusure, neve e condizioni; fanno stato la segnaletica e la situazione sul posto.",
     "source": "Sentieri: Ufficio federale delle strade, Cantoni, Fondazione SvizzeraMobile, collaboratori di OpenStreetMap. Previsioni: MeteoSvizzera.",
     "weekdays": {
       "sunday": "Domenica",
@@ -172,12 +169,11 @@
       "friday": "Venerdì",
       "saturday": "Sabato"
     },
-    "travel": "Tempo di viaggio a persona",
+    "travel": "Viaggio più lungo",
     "travelLimit": "al massimo {duration}",
     "today": "Oggi",
     "dog": "Con il cane",
-    "dogHint": "Solo sentieri facili senza divieti noti per i cani, passaggi rocciosi, scale a pioli o grigliati. I dati provengono da OpenStreetMap e non sono completi. Portare il guinzaglio e rispettare i cartelli.",
-    "meetingTime": "Ritrovo alle"
+    "dogHint": "Solo sentieri facili senza divieti noti per i cani, passaggi rocciosi, scale a pioli o grigliati. I dati provengono da OpenStreetMap e non sono completi. Portare il guinzaglio e rispettare i cartelli."
   },
   "food": {
     "show": "Mostrare dove fare una pausa",
@@ -196,5 +192,10 @@
     "unknown": "orari non noti",
     "since": "dalle {time}",
     "note": "Dati di OpenStreetMap, senza garanzia."
+  },
+  "kind": {
+    "legend": "Che cosa hai in mente?",
+    "walk": "Passeggiata da qui",
+    "hike": "Escursione con viaggio"
   }
 }

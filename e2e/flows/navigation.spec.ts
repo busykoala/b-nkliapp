@@ -306,6 +306,6 @@ test("a selected rest interval reaches the routing result", async ({ page }, inf
   await expect(bench).toBeVisible();
   await expect(bench.getByRole("button", { name: "Spaziergang fortsetzen" }).first()).toBeVisible();
   await bench.getByRole("button", { name: "Spaziergang fortsetzen" }).first().click();
-  await expect(panel.getByRole("region", { name: "Dein Spaziergang" })).toBeVisible();
+  await expect(panel.getByRole("region", { name: "Deine Spaziergänge" })).toBeVisible();
   await expect(pauses).toBeVisible();
 });

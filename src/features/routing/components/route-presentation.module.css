@@ -27,7 +27,7 @@
 .sheet :global(.journey-recommendation) { margin-block: 1rem 1.5rem; padding: 0; }
 .sheet :global(.journey-recommendation) :is(h2,h3) { margin-block: .5rem; font: 500 1.875rem/2.1875rem var(--font-display); letter-spacing: normal; }
 .sheet :global(.journey-recommendation p), .sheet :global(.journey-warning) { font: 400 1rem/1.5 var(--font-body); }
-.sheet :global(.journey-alternatives button), .sheet :global(.walk-suggestion-picker button) { min-height: 48px; padding: .75rem 0; border: 0; border-bottom: 1px solid var(--guide-rule); border-radius: 0; background: transparent; }
+.sheet :global(.journey-alternatives button) { min-height: 48px; padding: .75rem 0; border: 0; border-bottom: 1px solid var(--guide-rule); border-radius: 0; background: transparent; }
 .sheet :global(.journey-sources) { margin-top: 2rem; padding-block: 0; font: 400 .875rem/1.25rem var(--font-body); }
 @container (max-width: 18rem) {
   .sheet :global(.map-sheet-chrome) { grid-template-columns: minmax(0,1fr) auto; }

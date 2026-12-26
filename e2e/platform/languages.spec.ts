@@ -72,7 +72,7 @@ test("keeps a highlighted origin through translation updates without repeating i
   const panel = page.getByRole("complementary");
   await panel.getByRole("button", { name: "Mein Standort", exact: true }).click();
   await expect(panel.getByRole("status")).toContainText("Standort nicht verfügbar");
-  const input = panel.getByRole("combobox");
+  const input = panel.locator("input[role=combobox]");
   await input.fill("Bern");
   await page.clock.runFor(500);
   const station = panel.getByRole("listbox").getByRole("option").first();
@@ -170,7 +170,7 @@ test("existing walk results and directions follow language changes without anoth
   await panel.getByRole("combobox", { name: fr("routing.origin.input"), exact: true }).fill("Zürich");
   await panel.getByRole("option", { name: `Bahnhofplatz 1, Zürich ${fr("routing.origin.address")}` }).click();
   await panel.getByRole("button", { name: fr("walks.planner.submit"), exact: true }).click();
-  await expect(panel.locator(".walk-suggestion-picker button")).toHaveCount(3, { timeout: 18_000 });
+  await expect(panel.getByRole("article")).toHaveCount(3, { timeout: 18_000 });
   const count = await panel.locator(".journey-thread li").count();
   await panel.locator("summary").filter({ hasText: fr("routing.controls.directions") }).click();
   await expect(panel.locator(".walk-instructions")).toContainText("Lindenhofweg");
