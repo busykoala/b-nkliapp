@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { executeMigration, migrations } from "@/db/migrations";
 import { readBenchObservationSummary } from "./repository";
 
+// Trends only count the last 90 days of the real database clock.
+const yesterdayAt = (time: string) => `${new Date(Date.now() - 86_400_000).toISOString().slice(0, 10)}T${time}:00Z`;
+
 describe("bench observation repository", () => {
   let database: Database.Database;
   let benchRowId: number;
@@ -29,10 +32,10 @@ describe("bench observation repository", () => {
   }
 
   it("counts only the newest comparable observation from each person", () => {
-    addLight(userIds[0], "sun", "2026-09-05T10:00:00Z");
-    addLight(userIds[0], "shade", "2026-09-05T11:00:00Z");
-    addLight(userIds[1], "shade", "2026-09-05T11:05:00Z");
-    addLight(userIds[2], "mixed", "2026-09-05T11:10:00Z");
+    addLight(userIds[0], "sun", yesterdayAt("10:00"));
+    addLight(userIds[0], "shade", yesterdayAt("11:00"));
+    addLight(userIds[1], "shade", yesterdayAt("11:05"));
+    addLight(userIds[2], "mixed", yesterdayAt("11:10"));
 
     const summary = readBenchObservationSummary(database, benchRowId, userIds[0], "autumn", "day");
     expect(summary.light.mine?.choice).toBe("shade");
@@ -41,8 +44,8 @@ describe("bench observation repository", () => {
   });
 
   it("keeps a two-person trend private", () => {
-    addLight(userIds[0], "sun", "2026-09-05T10:00:00Z");
-    addLight(userIds[1], "sun", "2026-09-05T10:05:00Z");
+    addLight(userIds[0], "sun", yesterdayAt("10:00"));
+    addLight(userIds[1], "sun", yesterdayAt("10:05"));
     expect(readBenchObservationSummary(database, benchRowId, null, "autumn", "day").light.publicTrend).toBeNull();
   });
 });
