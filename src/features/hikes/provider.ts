@@ -18,6 +18,7 @@ const USUALLY_SNOW_FREE_ELEVATION = 800;
 const BENCH_REACH_METERS = 30;
 /** Hikes from almost the same place are not a real choice. */
 const DISTINCT_START_METERS = 3000;
+const WALKABLE_MINUTES = 20;
 
 type Candidate = { hike: Hike; forecast: DailyForecast; score: number };
 type Travellers = [JourneyPoint, JourneyPoint];
@@ -58,16 +59,24 @@ function shortlist(query: HikeQuery, forecasts: Awaited<ReturnType<typeof getLoc
   return chosen;
 }
 
+/** Paths are longer than the straight line; assume a leisurely pace. */
+function walkMinutes(from: JourneyPoint, to: JourneyPoint) {
+  return Math.ceil(walkingSeconds(distanceMeters(from, to) * 1.3, 3) / 60);
+}
+
+function minutesBefore(iso: string, minutes: number) {
+  return new Date(Date.parse(iso) - minutes * 60_000).toISOString();
+}
+
 async function travelTo(hike: Hike, date: string, origin: JourneyPoint, station: JourneyPoint, signal: AbortSignal): Promise<HikeTravel | null> {
   const meeting = swissWallTimeToIso(`${date}T${MEETING_TIME}`)!;
-  const connection = station.stationId === hike.start.stationId
-    ? { departure: meeting, arrival: meeting, changes: 0 }
-    : await latestArrival(station.stationId!, hike.start.stationId, meeting, signal);
+  // The timetable has no connection between neighbouring stops.
+  const onFoot = walkMinutes(origin, hike.start);
+  if (onFoot <= WALKABLE_MINUTES) return { departure: minutesBefore(meeting, onFoot), arrival: meeting, minutes: onFoot, changes: null };
+  const connection = await latestArrival(station.stationId!, hike.start.stationId, meeting, signal);
   if (!connection) return null;
-  // Paths are longer than the straight line; assume a leisurely pace to the stop.
-  const toStation = walkingSeconds(distanceMeters(origin, station) * 1.3, 3) * 1000;
-  const departure = Date.parse(connection.departure) - toStation;
-  return { departure: new Date(departure).toISOString(), arrival: connection.arrival, changes: connection.changes, minutes: Math.ceil((Date.parse(connection.arrival) - departure) / 60_000) };
+  const departure = minutesBefore(connection.departure, walkMinutes(origin, station));
+  return { departure, arrival: connection.arrival, changes: connection.changes, minutes: Math.ceil((Date.parse(connection.arrival) - Date.parse(departure)) / 60_000) };
 }
 
 function benchesAlong(hike: Hike, geometry: [number, number][]): RestStop[] {

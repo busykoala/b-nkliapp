@@ -137,6 +137,7 @@
       "meeting": "Ritrovo alle {time}: {place}",
       "end": "Arrivo: {place}",
       "trip": "Da {origin}: {departure} → {arrival} (ca. {duration}, {changes, plural, =0 {diretto} one {1 cambio} other {# cambi}})",
+      "onFoot": "Da {origin}: ca. {duration} a piedi",
       "noTrip": "Da {origin}: nessun collegamento trovato entro le {time}",
       "there": "Andata",
       "back": "Ritorno",

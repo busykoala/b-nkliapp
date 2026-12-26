@@ -137,6 +137,7 @@
       "meeting": "Treffpunkt {time} Uhr: {place}",
       "end": "Ziel: {place}",
       "trip": "Ab {origin}: {departure} → {arrival} (ca. {duration}, {changes, plural, =0 {direkt} one {1× umsteigen} other {#× umsteigen}})",
+      "onFoot": "Ab {origin}: ca. {duration} zu Fuss",
       "noTrip": "Ab {origin}: keine Verbindung bis {time} Uhr gefunden",
       "there": "Hinfahrt",
       "back": "Heimfahrt",

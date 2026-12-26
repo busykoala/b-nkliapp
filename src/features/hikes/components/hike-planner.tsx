@@ -94,7 +94,7 @@ function HikeCard({ hike, number, weekday, origins, selected, onSelect, onJourne
     <ul className={styles.trips}>{origins.map((person, index) => {
       const trip = hike.travel[index], from = pointLabel(person, t);
       return <li key={index}>
-        <p><TrainFront size={18} aria-hidden="true" /> {trip ? t("walks.together.result.trip", { origin: from, departure: journeyClock(trip.departure), arrival: journeyClock(trip.arrival), duration: duration(trip.minutes), changes: trip.changes }) : t("walks.together.result.noTrip", { origin: from, time: MEETING_TIME })}</p>
+        <p>{trip?.changes === null ? <Footprints size={18} aria-hidden="true" /> : <TrainFront size={18} aria-hidden="true" />} {trip ? trip.changes === null ? t("walks.together.result.onFoot", { origin: from, duration: duration(trip.minutes) }) : t("walks.together.result.trip", { origin: from, departure: journeyClock(trip.departure), arrival: journeyClock(trip.arrival), duration: duration(trip.minutes), changes: trip.changes }) : t("walks.together.result.noTrip", { origin: from, time: MEETING_TIME })}</p>
         {selected && <div>
           <button type="button" aria-label={t("walks.together.result.thereFrom", { origin: from })} onClick={() => onJourney({ origin: person, destination: hike.start, time: meeting, arriveBy: true })}>{t("walks.together.result.there")}</button>
           <button type="button" aria-label={t("walks.together.result.backTo", { origin: from })} onClick={() => onJourney({ origin: { ...hike.end, kind: "station" }, destination: person, time: homeward })}>{t("walks.together.result.back")}</button>

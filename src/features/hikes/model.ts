@@ -28,7 +28,8 @@ export type HikeSettings = {
   avoidDrops: boolean;
 };
 export type HikeQuery = HikeSettings & { origins: [JourneyOrigin, JourneyOrigin] };
-export type HikeTravel = { departure: string; arrival: string; minutes: number; changes: number };
+/** Without changes, the meeting point is close enough to walk there. */
+export type HikeTravel = { departure: string; arrival: string; minutes: number; changes: number | null };
 export type HikeSuggestion = Pick<Hike, "id" | "name" | "winter" | "distance" | "minutes" | "ascent" | "maxSlope" | "start" | "end" | "url"> & {
   geometry: [number, number][]; forecast: DailyForecast; travel: [HikeTravel | null, HikeTravel | null]; benches: RestStop[];
 };

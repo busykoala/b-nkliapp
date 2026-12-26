@@ -137,6 +137,7 @@
       "meeting": "Punct d’inscunter a las {time}: {place}",
       "end": "Arrivada: {place}",
       "trip": "Da {origin}: {departure} → {arrival} (ca. {duration}, {changes, plural, =0 {direct} one {1 midada} other {# midadas}})",
+      "onFoot": "Da {origin}: ca. {duration} a pe",
       "noTrip": "Da {origin}: chattà nagina colliaziun fin a las {time}",
       "there": "Viadi vi",
       "back": "Viadi enavos",
