@@ -1099,4 +1099,18 @@ export const migrations: Migration[] = [
     id: "0039_remove_admin_sessions",
     sql: `DROP TABLE IF EXISTS admin_sessions;`,
   },
+  {
+    id: "0040_food_places",
+    sql: `
+      CREATE TABLE food_places (
+        source_id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL CHECK(kind IN ('restaurant','cafe','hut')),
+        name TEXT,
+        latitude REAL NOT NULL,
+        longitude REAL NOT NULL,
+        opening_hours TEXT
+      ) WITHOUT ROWID;
+      CREATE INDEX food_places_position_idx ON food_places(latitude,longitude);
+    `,
+  },
 ];

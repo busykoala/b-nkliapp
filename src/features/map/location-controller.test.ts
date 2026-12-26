@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { createLocationController, type LocationState } from "./location-controller";
-import { showUserHeading } from "./renderer";
+import { showUserHeading, showUserPosition } from "./renderer";
 
 vi.mock("./renderer", () => ({ showUserPosition: vi.fn(() => true), showUserHeading: vi.fn() }));
 
@@ -170,5 +170,58 @@ describe("location tracking", () => {
     expect(view.map.easeTo).not.toHaveBeenCalled();
     expect(view.publish.mock.calls.length).toBe(publications);
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("location on a route", () => {
+  const onRoute = () => {
+    const view = setup();
+    view.controller.setTracking(true);
+    view.controller.locate();
+    view.deliver();
+    view.map.easeTo.mockClear();
+    vi.mocked(showUserPosition).mockClear();
+    return view;
+  };
+  const show = (view: ReturnType<typeof setup>, visible: boolean) => {
+    view.documentTarget.hidden = !visible;
+    view.documentTarget.dispatchEvent(new Event("visibilitychange"));
+  };
+
+  it("keeps the position current while the walker explores the map", () => {
+    const view = onRoute();
+    view.fire("movestart");
+    view.deliver();
+    expect(view.dataset.locationMode).toBe("browse");
+    expect(view.geolocation.clearWatch).not.toHaveBeenCalled();
+    expect(showUserPosition).toHaveBeenCalled();
+    expect(view.map.easeTo).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])("returns after the phone was locked, following as before: %s", (following) => {
+    const view = onRoute();
+    if (!following) view.fire("movestart");
+    show(view, false);
+    expect(view.geolocation.clearWatch).toHaveBeenCalledTimes(1);
+    show(view, true);
+    view.deliver();
+    expect(view.geolocation.watchPosition).toHaveBeenCalledTimes(2);
+    expect(view.dataset.locationMode).toBe(following ? "north" : "browse");
+    expect(view.map.easeTo).toHaveBeenCalledTimes(following ? 1 : 0);
+  });
+
+  it("stops when the route is closed", () => {
+    const view = onRoute();
+    view.fire("movestart");
+    view.controller.setTracking(false);
+    expect(view.geolocation.clearWatch).toHaveBeenCalledTimes(1);
+  });
+
+  it("never asks for the position on its own", () => {
+    const view = setup();
+    view.controller.setTracking(true);
+    show(view, false);
+    show(view, true);
+    expect(view.geolocation.watchPosition).not.toHaveBeenCalled();
   });
 });

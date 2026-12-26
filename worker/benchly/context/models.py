@@ -67,6 +67,18 @@ class OfficialContextSource(SQLModel, table=True):
     stats: str = "{}"
 
 
+class FoodPlace(SQLModel, table=True):
+    model_config = ConfigDict(extra="forbid")
+    __tablename__ = "food_places"
+
+    source_id: str = Field(primary_key=True)
+    kind: str
+    name: Optional[str] = None
+    latitude: float
+    longitude: float
+    opening_hours: Optional[str] = None
+
+
 class BuildingImportCell(SQLModel, table=True):
     model_config = ConfigDict(extra="forbid")
     __tablename__ = "building_import_cells"

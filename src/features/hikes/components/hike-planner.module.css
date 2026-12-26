@@ -36,7 +36,7 @@
 .timetable span { overflow-wrap: anywhere; }
 .card .timetable .line { margin-inline-start: 1.25rem; padding: .125rem 0 .125rem 2.5rem; border-inline-start: 3px solid var(--atlas-lake); color: var(--atlas-muted); }
 .card .timetable .change { padding: .5rem 0 .5rem 3.75rem; color: var(--atlas-muted); font-style: italic; }
-.show { width: 100%; min-height: 48px; padding: .5rem .75rem; border: 1px solid var(--atlas-lake); border-radius: .25rem; background: var(--atlas-paper); color: var(--atlas-lake); font: 600 1rem/1.5 var(--font-body); }
+.show { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; min-height: 48px; padding: .5rem .75rem; border: 1px solid var(--atlas-lake); border-radius: .25rem; background: var(--atlas-paper); color: var(--atlas-lake); font: 600 1rem/1.5 var(--font-body); }
 .card a { display: inline-flex; align-items: center; min-height: 48px; color: var(--atlas-lake); text-decoration: underline; }
 .steepness button { display: flex; flex-direction: column; align-items: center; }
 .steepness small { white-space: nowrap; }

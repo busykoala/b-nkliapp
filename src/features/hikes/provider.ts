@@ -5,6 +5,9 @@ import { addDays, addMinutes, bestDay, FORECAST_DAYS, hikeGeometry, hikeScore, i
 import hikes from "@/features/hikes/hikes.generated.json";
 import { distanceMeters, swissDay, type JourneyPoint } from "@/features/journey/model";
 import { tripsToHike } from "@/features/hikes/travel";
+import type { FoodPlace } from "@/features/food/model";
+import { openingOn } from "@/features/food/opening";
+import { foodPlacesWithin } from "@/features/food/repository";
 import { nearestStation } from "@/features/journey/provider";
 import { benchesWithin } from "@/features/walks/provider";
 import { benchVisits } from "@/features/walks/rest-stops";
@@ -18,6 +21,7 @@ const SNOW_MAXIMUM_AGE_MS = 24 * 3_600_000;
 /** Below this, paths are walkable for most of the year if no snow data is available. */
 const USUALLY_SNOW_FREE_ELEVATION = 800;
 const BENCH_REACH_METERS = 30;
+const FOOD_REACH_METERS = 200;
 const DAYLIGHT_RESERVE_MINUTES = 30;
 /** Hikes from almost the same place are not a real choice. */
 const DISTINCT_START_METERS = 3000;
@@ -71,17 +75,30 @@ function shortlist(query: HikeQuery, now: string, forecasts: Awaited<ReturnType<
   return chosen;
 }
 
-function benchesAlong(hike: Hike, geometry: [number, number][]): RestStop[] {
+function boundsAround(geometry: [number, number][], margin: number) {
   const longitudes = geometry.map(([longitude]) => longitude), latitudes = geometry.map(([, latitude]) => latitude);
-  const margin = .0005;
-  const benches = benchesWithin({ south: Math.min(...latitudes) - margin, north: Math.max(...latitudes) + margin, west: Math.min(...longitudes) - margin, east: Math.max(...longitudes) + margin }, 20_000);
+  return { south: Math.min(...latitudes) - margin, north: Math.max(...latitudes) + margin, west: Math.min(...longitudes) - margin, east: Math.max(...longitudes) + margin };
+}
+
+/** Places near the path in walking order, each at its first visit. */
+function firstVisits<T extends { id: string; latitude: number; longitude: number }>(hike: Hike, geometry: [number, number][], places: T[], reach: number) {
   const path = { geometry, distance: hike.distance, ascent: hike.ascent, referenceSeconds: hike.minutes * 60, warnings: [], instructions: [], details: {} };
   const seen = new Set<string>();
-  return benchVisits(path, benches, 5, BENCH_REACH_METERS).flatMap(({ bench, routeSeconds }) => {
-    if (seen.has(bench.id)) return [];
-    seen.add(bench.id);
-    return [{ bench, routeSeconds }];
-  });
+  return benchVisits(path, places, 5, reach).filter(({ bench: { id } }) => !seen.has(id) && seen.add(id));
+}
+
+function benchesAlong(hike: Hike, geometry: [number, number][]): RestStop[] {
+  const benches = benchesWithin(boundsAround(geometry, .0005), 20_000);
+  return firstVisits(hike, geometry, benches, BENCH_REACH_METERS).map(({ bench, routeSeconds }) => ({ bench, routeSeconds }));
+}
+
+/** Places to eat within a short detour, evaluated for the day of the hike. */
+export function foodAlongHike(id: string, date: string): FoodPlace[] {
+  const hike = (hikes as unknown as Hike[]).find((candidate) => candidate.id === id);
+  if (!hike) throw new Error("Unknown hike");
+  const geometry = hikeGeometry(hike.line);
+  return firstVisits(hike, geometry, foodPlacesWithin(boundsAround(geometry, .003)), FOOD_REACH_METERS)
+    .map(({ bench: { openingHours, ...place } }) => ({ ...place, opening: openingOn(openingHours, date, place) }));
 }
 
 function publicFacts({ id, name, winter, distance, minutes, ascent, maxSlope, lakeShare, viewpoints, waterfalls, start, end, url }: Hike) {

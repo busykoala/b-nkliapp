@@ -178,5 +178,23 @@
     "dog": "Avec un chien",
     "dogHint": "Uniquement des chemins faciles sans interdiction connue pour les chiens, passages rocheux, échelles ni caillebotis. Les données viennent d’OpenStreetMap et ne sont pas complètes. Prendre une laisse et respecter les panneaux.",
     "meetingTime": "Se retrouver à"
+  },
+  "food": {
+    "show": "Afficher où faire une pause",
+    "hide": "Masquer où faire une pause",
+    "failed": "Les restaurants et cafés sont indisponibles pour le moment.",
+    "none": "Aucun restaurant ni café répertorié au bord du chemin.",
+    "kinds": {
+      "restaurant": "Restaurant",
+      "cafe": "Café",
+      "hut": "Cabane de montagne"
+    },
+    "day": "{weekday} {date} : {opening}",
+    "open": "ouvert {times}",
+    "allDay": "ouvert en continu",
+    "closed": "fermé",
+    "unknown": "horaires inconnus",
+    "since": "dès {time}",
+    "note": "Données d’OpenStreetMap, sans garantie."
   }
 }

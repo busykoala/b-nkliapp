@@ -11,6 +11,7 @@ Exactly one semantic map task is in front: browse, list, bench inspection, journ
 - **Back** returns to the task named by the control: list, walk, bench, or map. Browser Back/Forward follows the same bench history entries.
 - **Close** suspends a journey or walk. Its committed origin, settings, selected result, active leg, sheet size, and reading position remain resumable in this browser visit.
 - **Minimize** keeps the task active and exposes the map. The bar names the task; “Ganz öffnen” restores the previous useful height.
+- **Full map**: “Auf der Karte zeigen” on a hike minimizes the sheet and hides the toolbar. Only the location control, the food toggle and the bar with the hike’s name remain. A bench opened there returns to the walk.
 - **End walk** waits for queued writes, deletes the resumable draft, and prevents an older save from resurrecting it.
 
 ## Lifetimes

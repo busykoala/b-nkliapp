@@ -4,7 +4,7 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import type { UiMessage } from "@/i18n/message";
 import { createLocationController, initialLocationState } from "../location-controller";
 
-export function useMapLocation(getMap: () => MapLibreMap | null, ready: boolean, suspended: boolean,
+export function useMapLocation(getMap: () => MapLibreMap | null, ready: boolean, suspended: boolean, tracking: boolean, covered: boolean,
   onMessage: (message: UiMessage) => void) {
   const [state, setState] = useState(initialLocationState);
   const controller = useRef<ReturnType<typeof createLocationController> | null>(null);
@@ -17,6 +17,8 @@ export function useMapLocation(getMap: () => MapLibreMap | null, ready: boolean,
     return () => { next.destroy(); controller.current = null; };
   }, [getMap, ready]);
   useEffect(() => { if (suspended) controller.current?.pause(); }, [suspended]);
+  useEffect(() => { controller.current?.setTracking(tracking); }, [tracking, ready]);
+  useEffect(() => { if (covered) controller.current?.release(); }, [covered]);
   const locate = useCallback(() => controller.current?.locate(), []);
   const toggle = useCallback(() => { void controller.current?.toggle(); }, []);
   const north = useCallback(() => controller.current?.north(), []);

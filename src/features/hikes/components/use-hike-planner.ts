@@ -5,8 +5,8 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import { useTranslations } from "next-intl";
 import { getHikeSuggestions } from "@/app/actions/hikes";
 import { saveWalkDraft } from "@/app/actions/walk-draft";
-import { addMinutes, type HikeDraft, type HikeSettings, type HikeSuggestion } from "@/features/hikes/model";
-import { paintJourney, paintWalkMarks } from "@/features/journey/map";
+import { addMinutes, selectedHike, type HikeDraft, type HikeSettings, type HikeSuggestion } from "@/features/hikes/model";
+import { FULL_MAP_PADDING, paintJourney, paintWalkMarks } from "@/features/journey/map";
 import { useRouteMap, type RoutePainter } from "@/features/journey/components/use-route-map";
 import { summarizeJourney, type JourneyLeg, type JourneyOrigin } from "@/features/journey/model";
 import type { WalkDraftSnapshot } from "@/features/walks/model";
@@ -23,8 +23,8 @@ export function useHikePlanner(getMap: () => MapLibreMap | null, draft: WalkDraf
   const [pending, startTransition] = useTransition();
   const sequence = useRef(0);
   const { origin } = draft;
-  const { second, settings, result, selected } = hike;
-  const chosen = result?.suggestions.find(({ id }) => id === selected);
+  const { second, settings, result } = hike;
+  const chosen = selectedHike({ together: hike });
 
   const save = ({ origin, settings, selected, extras, dirty, together }: WalkDraftSnapshot) => walkDraftSaves.enqueue(() => saveWalkDraft({
     origin, settings, selected, extras, dirty, together: together ? { second: together.second, settings: together.settings } : null,
@@ -66,7 +66,7 @@ export function useHikePlanner(getMap: () => MapLibreMap | null, draft: WalkDraf
     chooseFirst: (point: JourneyOrigin | null) => update({ origin: point, together: { ...hike, dirty: true } }),
     chooseSecond: (point: JourneyOrigin | null) => update({ together: { ...hike, second: point, dirty: true } }),
     change: (patch: Partial<HikeSettings>) => update({ together: { ...hike, settings: { ...settings, ...patch }, dirty: true } }),
-    select: (suggestion: HikeSuggestion) => { onSnapshot({ ...draft, together: { ...hike, selected: suggestion.id } }); focus([hikeLeg(suggestion)]); },
+    showOnFullMap: (suggestion: HikeSuggestion) => { onSnapshot({ ...draft, together: { ...hike, selected: suggestion.id } }); focus([hikeLeg(suggestion)], FULL_MAP_PADDING); },
     leave: () => update({ together: null }),
     settleSaves: () => walkDraftSaves.settle(),
   };

@@ -15,3 +15,6 @@
   .layout :global(.map-sheet-planner.map-sheet-shell), .layout :global(.bench-list-panel) { inset: var(--atlas-header-height) 0 0 auto; width: var(--atlas-side-width); height: calc(100dvh - var(--atlas-header-height)); max-height: calc(100dvh - var(--atlas-header-height)); margin: 0; border: 0; border-left: 1px solid var(--guide-rule); border-radius: 0; }
   .layout :global(.map-sheet-planner.map-sheet-shell[data-snap="peek"]) { top: auto; height: auto; }
 }
+/* On the way, the route has the whole screen. */
+.layout[data-walking-map="true"] :global(.atlas-map-toolbar) { display: none; }
+.layout[data-walking-map="true"] :global(.map-location-controls) { bottom: calc(5.5rem + env(safe-area-inset-bottom)); }

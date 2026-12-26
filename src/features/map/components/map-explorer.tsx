@@ -2,11 +2,11 @@
 import { pointLabel } from "@/i18n/point-label";
 import { useTranslations } from "next-intl";
 
-import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import type { GeoJSONSource, Map as MapLibreMap, MapLayerMouseEvent } from "maplibre-gl";
 import { Crosshair, Info, List, MapPin, SlidersHorizontal, X } from "lucide-react";
 import type { ReturnJourney } from "@/features/journey/model";
-import type { WalkDraftSnapshot } from "@/features/walks/model";
+import { hasRoute, type WalkDraftSnapshot } from "@/features/walks/model";
 import { discardWalkDraft, getWalkDraft } from "@/app/actions/walk-draft";
 import { useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
@@ -40,6 +40,8 @@ import { useMapLocation } from "./use-map-location";
 import { LocationControl } from "./location-control";
 import { requestUserPosition } from "@/lib/geolocation";
 import { translateMessage } from "@/i18n/message";
+import { selectedHike } from "@/features/hikes/model";
+import { FoodLayer } from "@/features/hikes/components/food-layer";
 import { BenchResultsList } from "./bench-results-list";
 type LastInspectedBench = Pick<BenchDetail, "id" | "longitude" | "latitude">;
 
@@ -60,9 +62,9 @@ function JourneyLoading() {
   return <header aria-busy="true"><span className="story-eyebrow">{t("journey.planner.eyebrow")}</span><h2 ref={title} tabIndex={-1}>{t("journey.planner.title")}</h2><p role="status">{t("map.loading.journey")}</p></header>;
 }
 
-function WalkPlannerShell({ children, presentation, onPresentationChange, onClose }: { children: ReactNode; presentation?: MapSheetPresentation | null; onPresentationChange?: (presentation: MapSheetPresentation) => void; onClose: () => void }) {
+function WalkPlannerShell({ children, routeName, presentation, onPresentationChange, onClose }: { children: ComponentProps<typeof MapSheetShell>["children"]; routeName?: string; presentation?: MapSheetPresentation | null; onPresentationChange?: (presentation: MapSheetPresentation) => void; onClose: () => void }) {
   const t = useTranslations();
-  return <MapSheetShell label={t("walks.planner.title")} resizeLabel={t("walks.planner.resize")} expandLabel={t("walks.planner.expand")} compactLabel={t("walks.planner.compact")} minimizeLabel={t("walks.planner.minimize")} minimizeActionLabel={t("walks.planner.minimizeAction")} closeLabel={t("walks.planner.close")} mapLabel={t("walks.planner.map")} onClose={onClose} initialSnap="half" initialPresentation={presentation} onPresentationChange={onPresentationChange}>{children}</MapSheetShell>;
+  return <MapSheetShell label={t("walks.planner.title")} collapsedTitle={routeName} resizeLabel={t("walks.planner.resize")} expandLabel={t("walks.planner.expand")} compactLabel={t("walks.planner.compact")} minimizeLabel={t("walks.planner.minimize")} minimizeActionLabel={t("walks.planner.minimizeAction")} closeLabel={t("walks.planner.close")} mapLabel={t("walks.planner.map")} onClose={onClose} initialSnap="half" initialPresentation={presentation} onPresentationChange={onPresentationChange}>{children}</MapSheetShell>;
 }
 function JourneyPlannerShell({ children, presentation, onPresentationChange, onClose }: { children: ReactNode; presentation?: MapSheetPresentation | null; onPresentationChange?: (presentation: MapSheetPresentation) => void; onClose: () => void }) {
   const t = useTranslations();
@@ -109,6 +111,8 @@ export function MapExplorer({ user, initialBench = null }: { user: CurrentUser |
   const [walkOpen, setWalkOpen] = useState(false);
   const [walkDraft, setWalkDraft] = useState<WalkDraftSnapshot | null>(null);
   const walkPresentationRef = useRef<MapSheetPresentation | null>(null);
+  const [walkMinimized, setWalkMinimized] = useState(false);
+  const [foodVisible, setFoodVisible] = useState(true);
   const [walkDraftLoaded, setWalkDraftLoaded] = useState(false);
   const updateWalkDraft = useCallback((draft: WalkDraftSnapshot) => setWalkDraft(draft), []);
   const [returnJourney, setReturnJourney] = useState<ReturnJourney | null>(null);
@@ -297,9 +301,15 @@ export function MapExplorer({ user, initialBench = null }: { user: CurrentUser |
     beginPlacement(latitude, longitude);
   }, [beginPlacement]);
 
+  const hike = selectedHike(walkDraft);
+  const onRoute = walkOpen && hasRoute(walkDraft);
+  const locationBlocked = Boolean(selectedId || journeyOpen || (walkOpen && !onRoute) || returnJourney || addStage || listOpen || facilityFocus || filterOpen);
+  const walkingMap = onRoute && walkMinimized;
+  const walkingMapRef = useRef(walkingMap);
+  useEffect(() => { walkingMapRef.current = walkingMap; }, [walkingMap]);
   const locationNoticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mapLocation = useMapLocation(getJourneyMap, mapReady,
-    Boolean(selectedId || journeyOpen || walkOpen || returnJourney || addStage || listOpen || facilityFocus || filterOpen),
+    locationBlocked, onRoute, onRoute && !walkMinimized,
     (notice) => {
       if (locationNoticeTimer.current) clearTimeout(locationNoticeTimer.current);
       const text = translateMessage(t, notice);
@@ -413,7 +423,7 @@ export function MapExplorer({ user, initialBench = null }: { user: CurrentUser |
             map.easeTo({ center: camera?.center ?? [item.longitude, item.latitude], zoom: nextZoom, duration: 560 });
           }
           else {
-            const returnContext: BenchReturnContext = { kind: "map", camera: captureMapCamera(map), cameraInteraction: mapInteraction.current };
+            const returnContext: BenchReturnContext = walkingMapRef.current ? { kind: "walk" } : { kind: "map", camera: captureMapCamera(map), cameraInteraction: mapInteraction.current };
             map.easeTo({ center: [item.longitude, item.latitude], offset: [0, -100], duration: 450 });
             openBenchTask(item.id, returnContext, false, item);
           }
@@ -662,7 +672,7 @@ export function MapExplorer({ user, initialBench = null }: { user: CurrentUser |
     setWalkOpen(true);
   };
   const endWalk = () => {
-    void discardWalkDraft().then(() => { walkPresentationRef.current = null; setWalkDraft(null); setWalkOpen(false); setReturnJourney(null); })
+    void discardWalkDraft().then(() => { walkPresentationRef.current = null; setWalkMinimized(false); setWalkDraft(null); setWalkOpen(false); setReturnJourney(null); })
       .catch(() => setMessage(t("walks.planner.failed")));
   };
   const openList = () => {
@@ -841,7 +851,7 @@ export function MapExplorer({ user, initialBench = null }: { user: CurrentUser |
     return () => observer.disconnect();
   }, [mapReady]);
   return (
-    <main className={`atlas-explorer relative h-dvh w-full overflow-hidden bg-base-200 ${atlasLayout.layout}`} data-active-task={activeTask.kind}>
+    <main className={`atlas-explorer relative h-dvh w-full overflow-hidden bg-base-200 ${atlasLayout.layout}`} data-active-task={activeTask.kind} data-walking-map={walkingMap}>
       <div ref={containerRef} className="benchly-map absolute inset-0" aria-label={t("map.canvas.label")} aria-busy={mapLoading} />
       <div ref={toolbarRef} className="atlas-map-toolbar">
       <header className="map-topbar safe-top pointer-events-none absolute inset-x-0 top-0 z-20 px-3 md:max-w-xl md:px-4">
@@ -860,7 +870,7 @@ export function MapExplorer({ user, initialBench = null }: { user: CurrentUser |
       {filterOpen && <FilterPanel filters={filters} onChange={setFilters} onClose={() => setFilterOpen(false)} />}
       {mapLoading && <div className="pointer-events-none absolute bottom-5 left-1/2 z-10 -translate-x-1/2"><div className="storybook-panel flex min-h-10 items-center gap-2 rounded-full px-3 text-xs text-base-content/65"><span className="loading loading-ring loading-sm text-primary" /><span>{t("map.canvas.loading")}</span></div></div>}
       {message && <div role="status" className="toast toast-center pointer-events-none top-36 z-30"><div className="storybook-panel flex min-h-11 items-center gap-2 rounded-2xl px-4 py-2 text-sm"><Info size={18} className="text-primary" /><span>{message === "map.canvas.failed" ? t("map.canvas.failed") : message}</span></div></div>}
-      {!addStage && !journeyOpen && !walkOpen && !returnJourney && !selectedId && !listOpen && !facilityFocus && !filterOpen && <LocationControl state={mapLocation.state} onToggle={mapLocation.toggle} onNorth={mapLocation.north} />}
+      {!locationBlocked && (!walkOpen || walkingMap) && <LocationControl state={mapLocation.state} onToggle={mapLocation.toggle} onNorth={mapLocation.north} />}
       {!addStage && !journeyOpen && !walkOpen && !returnJourney && !selectedId && !listOpen && !facilityFocus && <div className="map-discovery-actions">          <button id="map-filter-toggle" aria-label={t("map.filters.open")} aria-expanded={filterOpen} className="map-filter-button" onClick={() => setFilterOpen(true)}><SlidersHorizontal size={19} /><span>{t("reading.atlas.wishes")}</span>{activeFilterCount > 0 && <b>{activeFilterCount}</b>}</button>
         <button className="list-entry" onClick={openList}><List size={20} /> {t("map.list.button")}</button>
       </div>}
@@ -873,7 +883,8 @@ export function MapExplorer({ user, initialBench = null }: { user: CurrentUser |
           closeList();
           if (returnContext) openBenchTask(item.id, returnContext, true, item);
         }} />}
-      {walkOpen && walkDraftLoaded && <WalkPlannerShell presentation={walkPresentationRef.current} onPresentationChange={(presentation) => { walkPresentationRef.current = presentation; }} onClose={() => setWalkOpen(false)}><WalkPlannerBody getMap={getJourneyMap} initial={walkDraft} onSnapshot={updateWalkDraft} onEnd={endWalk} onReturn={(value) => { setWalkOpen(false); setReturnJourney(value); }} onInspectBench={(id) => { setWalkOpen(false); openBenchTask(id, { kind: "walk" }, true); }} /></WalkPlannerShell>}
+      {onRoute && hike && <FoodLayer key={`${hike.id}-${hike.forecast.date}`} shown={walkingMap} getMap={getJourneyMap} hikeId={hike.id} date={hike.forecast.date} visible={foodVisible} onVisibleChange={setFoodVisible} />}
+      {walkOpen && walkDraftLoaded && <WalkPlannerShell routeName={hike?.name} presentation={walkPresentationRef.current} onPresentationChange={(presentation) => { walkPresentationRef.current = presentation; setWalkMinimized(presentation.snap === "peek"); }} onClose={() => setWalkOpen(false)}>{(_snap, setSnap) => <WalkPlannerBody getMap={getJourneyMap} initial={walkDraft} onSnapshot={updateWalkDraft} onEnd={endWalk} onReturn={(value) => { setWalkOpen(false); setReturnJourney(value); }} onInspectBench={(id) => { setWalkOpen(false); openBenchTask(id, { kind: "walk" }, true); }} onShowMap={() => setSnap("peek")} />}</WalkPlannerShell>}
       {returnJourney && <JourneyPlannerShell onClose={() => { setReturnJourney(null); setWalkOpen(true); }}><JourneyPlannerBody key="return" bench={{ id: "return", title: pointLabel(returnJourney.destination, t) }} initial={returnJourney} getMap={getJourneyMap} /></JourneyPlannerShell>}
       {journeyOpen && bench && <JourneyPlannerShell presentation={journeyPresentationRef.current} onPresentationChange={(presentation) => { journeyPresentationRef.current = presentation; }} onClose={() => setJourneyOpen(false)}><JourneyPlannerBody key={bench.id} bench={bench} draft={journeyDraft} onSnapshot={updateJourneyDraft} getMap={getJourneyMap} /></JourneyPlannerShell>}
       {selectedId && !journeyOpen && !walkOpen && !returnJourney && <BenchSheet created={createdBenchId === selectedId} initiallyExpanded={searchParams.get("bank") === selectedId} returnTarget={benchReturn.kind} presentation={benchPresentationRef.current} onPresentationChange={(presentation) => { benchPresentationRef.current = presentation; }} bench={bench} loading={detailLoading} error={detailError} onRetry={() => void selectBench(selectedId)} onBenchChange={refreshSelectedBench} onJourney={() => { if (journeyDraft?.benchId !== selectedId) journeyPresentationRef.current = null; setJourneyOpen(true); }} onResumeWalk={walkDraft?.result || walkDraft?.together?.result ? openWalk : undefined} onLocateAmenity={locateAmenity} user={user} onClose={closeBenchFromUi} />}

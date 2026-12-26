@@ -178,5 +178,23 @@
     "dog": "Mit Hund unterwegs",
     "dogHint": "Nur einfache Wege ohne bekanntes Hundeverbot, Felspassagen, Leitern oder Gitterroste. Die Angaben stammen aus OpenStreetMap und sind nicht vollständig. Leine mitnehmen und Tafeln beachten.",
     "meetingTime": "Treffen um"
+  },
+  "food": {
+    "show": "Einkehrmöglichkeiten anzeigen",
+    "hide": "Einkehrmöglichkeiten ausblenden",
+    "failed": "Einkehrmöglichkeiten sind gerade nicht abrufbar.",
+    "none": "Direkt am Weg ist keine Einkehrmöglichkeit eingetragen.",
+    "kinds": {
+      "restaurant": "Restaurant",
+      "cafe": "Café",
+      "hut": "Berghütte"
+    },
+    "day": "{weekday}, {date}: {opening}",
+    "open": "geöffnet {times}",
+    "allDay": "durchgehend geöffnet",
+    "closed": "geschlossen",
+    "unknown": "Öffnungszeiten nicht bekannt",
+    "since": "ab {time}",
+    "note": "Angaben aus OpenStreetMap, ohne Gewähr."
   }
 }

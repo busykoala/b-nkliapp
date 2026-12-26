@@ -178,5 +178,23 @@
     "dog": "Cun in chaun",
     "dogHint": "Mo sendas simplas senza scumond enconuschent per chauns, passadis da grip, stgalas u gradellas. Las indicaziuns derivan dad OpenStreetMap e n’èn betg cumplettas. Prender ina corda e respectar las tavlas.",
     "meetingTime": "Inscunter a las"
+  },
+  "food": {
+    "show": "Mussar nua ch’ins po far ina pausa",
+    "hide": "Zuppentar nua ch’ins po far ina pausa",
+    "failed": "Ustarias e cafés n’èn actualmain betg disponibels.",
+    "none": "Nagina ustaria e nagin café registrà sper la senda.",
+    "kinds": {
+      "restaurant": "Ustaria",
+      "cafe": "Café",
+      "hut": "Chamona da muntogna"
+    },
+    "day": "{weekday}, {date}: {opening}",
+    "open": "avert {times}",
+    "allDay": "adina avert",
+    "closed": "serrà",
+    "unknown": "uras d’avertura betg enconuschentas",
+    "since": "a partir da las {time}",
+    "note": "Datas dad OpenStreetMap, senza garanzia."
   }
 }

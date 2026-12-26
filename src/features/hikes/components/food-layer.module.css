@@ -1,0 +1,10 @@
+.toggle { position: absolute; z-index: 20; left: max(1rem,env(safe-area-inset-left)); bottom: calc(5.5rem + env(safe-area-inset-bottom)); display: grid; place-content: center; width: 3rem; height: 3rem; border: 1px solid var(--color-control-border); border-radius: .25rem; background: var(--atlas-paper); color: var(--color-primary); box-shadow: 0 3px 12px #243f351a; }
+.toggle[aria-pressed="true"] { border-width: 2px; background: var(--color-sage-wash); }
+.toggle:focus-visible, .place button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+.notice, .place { position: absolute; z-index: 30; inset: max(.75rem,env(safe-area-inset-top)) .75rem auto; max-width: 28rem; margin-inline: auto; padding: .75rem 1rem; border-radius: .25rem; background: var(--atlas-paper); color: var(--atlas-ink); box-shadow: 0 3px 18px #203d3620; font: 400 1rem/1.5 var(--font-body); }
+.place { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
+.place :is(strong,span,small) { display: block; overflow-wrap: anywhere; }
+.place strong { font: 500 1.25rem/1.75rem var(--font-display); }
+.place span[data-state="open"] { color: var(--color-primary); font-weight: 600; }
+.place small { color: var(--atlas-muted); font-size: .875rem; }
+.place button { display: grid; flex: none; place-items: center; width: 3rem; height: 3rem; margin: -.35rem -.6rem 0 0; }

@@ -2,15 +2,15 @@ import { distanceMeters, type JourneyPoint } from "@/features/journey/model";
 import { pathSeconds, pathTimes, routePoint, type WalkPath } from "@/features/routing/walking";
 import type { RestStop, WalkBench, WalkQuery } from "@/features/walks/model";
 
-type Visit = RestStop & { distance: number; routeIndex: number };
+type Visit<T = WalkBench> = Omit<RestStop, "bench"> & { bench: T; distance: number; routeIndex: number };
 
 /** Project onto segments, retaining separate visits on an out-and-back route. */
-export function benchVisits(path: WalkPath, benches: WalkBench[], speed: number, radius = 1): Visit[] {
+export function benchVisits<T extends Pick<JourneyPoint, "latitude" | "longitude">>(path: WalkPath, benches: T[], speed: number, radius = 1): Visit<T>[] {
   const times = pathTimes(path, speed);
-  const visits: Visit[] = [];
+  const visits: Visit<T>[] = [];
   for (const bench of benches) {
     const xScale = 111_195 * Math.cos(bench.latitude * Math.PI / 180), yScale = 111_195;
-    let closest: Visit | null = null;
+    let closest: Visit<T> | null = null;
     const flush = () => { if (closest) visits.push(closest); closest = null; };
     for (let index = 1; index < path.geometry.length; index++) {
       const a = path.geometry[index - 1], b = path.geometry[index];
@@ -23,7 +23,7 @@ export function benchVisits(path: WalkPath, benches: WalkBench[], speed: number,
       // Adjacent long segments can each pass the bench while their shared
       // turnaround is far away. Those are two visits, not one continuous stop.
       if (closest && Math.hypot(ax, ay) > radius) flush();
-      const visit = { bench, distance, routeIndex: index - 1 + fraction, routeSeconds: times[index - 1] + fraction * (times[index] - times[index - 1]) };
+      const visit: Visit<T> = { bench, distance, routeIndex: index - 1 + fraction, routeSeconds: times[index - 1] + fraction * (times[index] - times[index - 1]) };
       if (!closest || visit.distance < closest.distance) closest = visit;
     }
     flush();

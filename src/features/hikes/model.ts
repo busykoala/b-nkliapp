@@ -103,6 +103,17 @@ export function benchSlots(benches: RestStop[], hikeMinutes: number, slots: numb
   return [...new Set(benches.map((stop) => Math.min(slots - 1, Math.floor(stop.routeSeconds / (hikeMinutes * 60) * slots))))].sort((a, b) => a - b);
 }
 
+const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
+export function weekdayKey(date: string) {
+  return `walks.together.weekdays.${WEEKDAYS[new Date(`${date}T12:00:00Z`).getUTCDay()]}` as const;
+}
+
+/** The hike shown on the map, if two people are planning one. */
+export function selectedHike(draft: { together?: HikeDraft | null } | null): HikeSuggestion | null {
+  const hike = draft?.together;
+  return hike?.result?.suggestions.find(({ id }) => id === hike.selected) ?? null;
+}
+
 export function addDays(date: string, days: number) {
   const day = new Date(`${date}T12:00:00Z`);
   day.setUTCDate(day.getUTCDate() + days);

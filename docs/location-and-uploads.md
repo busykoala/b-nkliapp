@@ -4,6 +4,7 @@
 
 - Searching is not a permission request. An empty, focused map search offers the location suggestion.
 - The map control cycles: locate/follow north → follow device direction → follow north. Free map movement releases following; another tap locates again.
+- While a chosen walk or hike is open, moving the map only stops the camera from following: the position stays current, and it returns when a locked phone is unlocked. Opening the sheet stops following and the compass. Closing the route ends all of it. It still starts only with a tap on the location control.
 - A separate north-reset control appears when the map is rotated. It does not request sensors.
 - Direction uses absolute readings or WebKit's compass heading, not relative orientation or stationary GPS course. The translucent sector is an approximate direction, not a measured field of view. GPS accuracy is a separate circle.
 - Permissions are requested only from explicit actions. Denied/missing compass readings retain north-up mode; moving the map, opening another task, hiding the page or unmounting releases the controller's subscriptions. No location-history storage is added.

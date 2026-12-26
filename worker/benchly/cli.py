@@ -18,6 +18,7 @@ from benchly.benches.jobs import (
     inventory_job,
     refresh_commons_job,
 )
+from benchly.context.food_places import import_food_places_job
 from benchly.context.jobs import import_official_context_job, import_swissbuildings_job
 from benchly.context.regional_trees import import_basel_trees_job, import_zurich_trees_job
 from benchly.enrichment.jobs import enrich_batch_job, enrich_profile_batch_job
@@ -220,6 +221,11 @@ def build_parser() -> argparse.ArgumentParser:
     osm_import.add_argument("--pbf-url", default=DEFAULT_OSM_PBF_URL)
     osm_import.add_argument("--work-dir", help="Persistent download/staging directory; defaults to sources/osm beside the database")
     osm_import.set_defaults(function=import_osm_job, uses_lock=True)
+
+    food = subparsers.add_parser("import-food-places", help="Import restaurants, cafés and mountain huts from the national OSM extract")
+    _database_argument(food)
+    food.add_argument("--pbf", help="Switzerland .osm.pbf; defaults to the extract kept by import-osm")
+    food.set_defaults(function=import_food_places_job, uses_lock=True)
 
     official = subparsers.add_parser(
         "import-official-context", help="Import exact swissTLM3D geometries when the official version changes"

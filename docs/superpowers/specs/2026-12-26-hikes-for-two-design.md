@@ -17,6 +17,8 @@
 - Mild days (10 to 22 °C) rate best; heat weighs more than cold.
 - "Mit Hund" keeps easy routes without known dog bans, rock, ladders or gratings in OpenStreetMap. Missing tags stay unknown, and the interface says so.
 - "Höhenangst" keeps easy routes without a fall of 16 m within 20 m beside the path. This is calculated, not checked on site, and the interface says so.
+- "Auf der Karte zeigen" gives the route the whole screen, with the walker's own position and places to eat within 200 m. Colour and shape show whether a place is open on the day of the hike; tapping it gives the hours.
+- Places to eat come from OpenStreetMap once a week into `food_places` (`import-food-places`), apart from the bench context, so that changes never trigger enrichment. `opening_hours` evaluates the hours, including seasons and national holidays; unreadable or missing hours are shown as unknown.
 - Snow-covered summer routes are excluded; winter trails are offered from December to March.
 - Drafts keep the entries, not the results, because forecasts age.
 

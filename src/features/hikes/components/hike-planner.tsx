@@ -2,12 +2,12 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { Binoculars, Dog, Footprints, MapPin, Mountain, User } from "lucide-react";
+import { Binoculars, Dog, Footprints, Map as MapIcon, MapPin, Mountain, User } from "lucide-react";
 import { useSheetHeadingFocus } from "@/components/use-sheet-heading-focus";
 import { BenchTrail } from "@/features/hikes/components/bench-trail";
 import { TripRow } from "@/features/hikes/components/trip-row";
 import { useHikePlanner } from "@/features/hikes/components/use-hike-planner";
-import { addDays, FORECAST_DAYS, hikeDuration, HIKE_DURATIONS, HIKE_STEEPNESS, isLocalTrail, MEETING_TIMES, TRAVEL_LIMIT, type HikeDraft, type HikeQuery, type HikeSuggestion } from "@/features/hikes/model";
+import { addDays, FORECAST_DAYS, hikeDuration, HIKE_DURATIONS, HIKE_STEEPNESS, isLocalTrail, MEETING_TIMES, TRAVEL_LIMIT, weekdayKey, type HikeDraft, type HikeQuery, type HikeSuggestion } from "@/features/hikes/model";
 import { journeyClock, swissDay } from "@/features/journey/model";
 import { TransferBuffer } from "@/features/journey/components/transfer-buffer";
 import { RouteOpening } from "@/features/routing/components/route-opening";
@@ -19,10 +19,9 @@ import { formatDate } from "@/i18n/date";
 import { translateMessage } from "@/i18n/message";
 import styles from "./hike-planner.module.css";
 
-const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
 const options = <T extends object>(choices: T) => Object.keys(choices) as (keyof T)[];
 
-export function HikePlanner({ getMap, onSnapshot, onEnd, draft, hike }: WalkPlannerBodyProps & { draft: WalkDraftSnapshot; hike: HikeDraft }) {
+export function HikePlanner({ getMap, onSnapshot, onEnd, onShowMap, draft, hike }: WalkPlannerBodyProps & { draft: WalkDraftSnapshot; hike: HikeDraft }) {
   const t = useTranslations();
   const title = useRef<HTMLHeadingElement>(null);
   const [ending, setEnding] = useState(false);
@@ -31,7 +30,7 @@ export function HikePlanner({ getMap, onSnapshot, onEnd, draft, hike }: WalkPlan
   const { second, settings, result, dirty } = hike;
   useSheetHeadingFocus(title);
   const today = swissDay(new Date().toISOString());
-  const weekday = (date: string) => date === today ? t("walks.together.today") : t(`walks.together.weekdays.${WEEKDAYS[new Date(`${date}T12:00:00Z`).getUTCDay()]}`);
+  const weekday = (date: string) => date === today ? t("walks.together.today") : t(weekdayKey(date));
   const days = Array.from({ length: FORECAST_DAYS + 1 }, (_, index) => addDays(today, index));
 
   return <>
@@ -65,7 +64,7 @@ export function HikePlanner({ getMap, onSnapshot, onEnd, draft, hike }: WalkPlan
       <h2 className={styles.title}>{t("walks.together.result.title")}</h2>
       <p>{t("walks.together.result.order")}</p>
       <ol className={styles.list}>{result.suggestions.map((suggestion, index) => <li key={suggestion.id}>
-        <HikeCard hike={suggestion} number={index + 1} weekday={weekday(suggestion.forecast.date)} query={result.query} selected={suggestion.id === p.chosen?.id} onSelect={() => p.select(suggestion)} />
+        <HikeCard hike={suggestion} number={index + 1} weekday={weekday(suggestion.forecast.date)} query={result.query} selected={suggestion.id === p.chosen?.id} onShowMap={() => { p.showOnFullMap(suggestion); onShowMap(); }} />
       </li>)}</ol>
     </section>}
     <footer className="journey-sources"><details><summary>{t("routing.controls.goodToKnow")}</summary><p>{t("walks.together.information")}</p><p>{t("walks.information.privacy")}</p></details><p>{t("walks.together.source")}</p><button type="button" className="walk-end-action" disabled={ending} onClick={() => { setEnding(true); void p.settleSaves().then(onEnd); }}>{t("walks.planner.end")}</button></footer>
@@ -79,9 +78,9 @@ function Toggle({ icon, label, hint, checked, onChange }: { icon: ReactNode; lab
   </label>;
 }
 
-function HikeCard({ hike, number, weekday, query, selected, onSelect }: {
+function HikeCard({ hike, number, weekday, query, selected, onShowMap }: {
   hike: HikeSuggestion; number: number; weekday: string; query: HikeQuery; selected: boolean;
-  onSelect: () => void;
+  onShowMap: () => void;
 }) {
   const t = useTranslations();
   const format = useFormatter();
@@ -101,7 +100,7 @@ function HikeCard({ hike, number, weekday, query, selected, onSelect }: {
     <p><MapPin size={18} aria-hidden="true" /> {t("walks.together.result.meeting", { time: journeyClock(hike.meeting), place: hike.start.label })}{hike.end.stationId !== hike.start.stationId && <><br />{t("walks.together.result.end", { place: hike.end.label })}</>}</p>
     <section className={styles.trips} aria-label={t("walks.together.result.trips")}><h4>{t("walks.together.result.trips")}</h4><ul>{query.origins.map((person, index) =>
       <TripRow key={[index, person.latitude, person.longitude, hike.meeting, query.bufferMinutes].join()} person={person} trip={hike.travel[index]} hike={hike} bufferMinutes={query.bufferMinutes} />)}</ul></section>
-    {selected ? hike.url && <a href={hike.url} target="_blank" rel="noreferrer">{t(isLocalTrail(hike) ? "walks.together.result.localTrail" : "walks.together.result.official")}</a>
-      : <button type="button" className={styles.show} onClick={onSelect}>{t("walks.together.result.show")}</button>}
+    <button type="button" className={styles.show} onClick={onShowMap}><MapIcon size={18} aria-hidden="true" />{t("walks.together.result.show")}</button>
+    {selected && hike.url && <a href={hike.url} target="_blank" rel="noreferrer">{t(isLocalTrail(hike) ? "walks.together.result.localTrail" : "walks.together.result.official")}</a>}
   </article>;
 }

@@ -26,6 +26,9 @@ export function calculateJourneyPadding(mapBounds: Bounds, sheetBounds?: Bounds,
   return padding;
 }
 
+/** Used before the sheet minimizes: its bar will cover the bottom and the map controls the lower corners. */
+export const FULL_MAP_PADDING = { top: 56, right: 72, bottom: 152, left: 72 };
+
 export function journeyMapPadding(map: MapLibreMap) {
   return calculateJourneyPadding(
     map.getContainer().getBoundingClientRect(),

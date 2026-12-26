@@ -178,5 +178,23 @@
     "dog": "Con il cane",
     "dogHint": "Solo sentieri facili senza divieti noti per i cani, passaggi rocciosi, scale a pioli o grigliati. I dati provengono da OpenStreetMap e non sono completi. Portare il guinzaglio e rispettare i cartelli.",
     "meetingTime": "Ritrovo alle"
+  },
+  "food": {
+    "show": "Mostrare dove fare una pausa",
+    "hide": "Nascondere dove fare una pausa",
+    "failed": "Ristoranti e caffè non sono disponibili al momento.",
+    "none": "Nessun ristorante o caffè registrato lungo il sentiero.",
+    "kinds": {
+      "restaurant": "Ristorante",
+      "cafe": "Caffè",
+      "hut": "Capanna di montagna"
+    },
+    "day": "{weekday} {date}: {opening}",
+    "open": "aperto {times}",
+    "allDay": "sempre aperto",
+    "closed": "chiuso",
+    "unknown": "orari non noti",
+    "since": "dalle {time}",
+    "note": "Dati di OpenStreetMap, senza garanzia."
   }
 }

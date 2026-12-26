@@ -22,6 +22,9 @@ export function createLocationController(map: MapLibreMap, publish: (state: Loca
   let lastFrame = 0;
   let frame: number | null = null;
   let disposed = false;
+  // While walking a route, the position stays current even when the map no longer follows it.
+  let tracking = false;
+  let resumeFollowing: boolean | null = null;
   const pointers = new Set<number>();
 
   const emit = (change: Partial<LocationState> = {}) => {
@@ -50,21 +53,28 @@ export function createLocationController(map: MapLibreMap, publish: (state: Loca
     delete map.getContainer().dataset.deviceHeading;
     showUserHeading(map, position, null);
   };
+  const following = () => state.mode !== "browse" || state.pending !== null;
+  /** Stops moving the map and reading the compass, but keeps the position. */
+  const release = () => {
+    stopCompass();
+    emit({ mode: "browse", pending: null });
+  };
   const pause = () => {
     generation++;
     if (watch !== null) navigator.geolocation?.clearWatch(watch);
     watch = null;
-    stopCompass();
-    emit({ mode: "browse", pending: null });
+    release();
   };
   const locationFailure = () => { pause(); notify({ key: "map.location.unavailable" }); };
-  const locate = () => {
+  const start = (follow: boolean) => {
     if (disposed || document.hidden) return;
     pause();
     if (!navigator.geolocation) { notify({ key: "map.location.unsupported" }); return; }
     const token = ++generation;
-    emit({ pending: "location" });
-    notify({ key: "map.location.searching" });
+    if (follow) {
+      emit({ pending: "location" });
+      notify({ key: "map.location.searching" });
+    }
     try {
       watch = navigator.geolocation.watchPosition((fix) => {
         if (disposed || token !== generation) return;
@@ -81,6 +91,13 @@ export function createLocationController(map: MapLibreMap, publish: (state: Loca
         if (first) notify({ key: "map.location.accuracy", values: { meters: Math.round(accuracy) } });
       }, () => { if (token === generation && !disposed) locationFailure(); }, locationOptions);
     } catch { locationFailure(); }
+  };
+  const locate = () => start(true);
+  const setTracking = (active: boolean) => {
+    tracking = active;
+    if (active) return;
+    resumeFollowing = null;
+    if (state.mode === "browse" && watch !== null) pause();
   };
   function updateHeading(time: number) {
     frame = null;
@@ -150,10 +167,22 @@ export function createLocationController(map: MapLibreMap, publish: (state: Loca
   };
   const externalMove = (event: { type: string; locationFollow?: boolean }) => {
     // Search, route fitting and user gestures all release camera ownership.
-    if (!event.locationFollow && (state.mode !== "browse" || state.pending)) pause();
+    if (event.locationFollow || !following()) return;
+    if (tracking) release();
+    else pause();
   };
   const rotate = () => { if (state.bearing !== Math.round(map.getBearing())) emit(); };
-  const visibility = () => { if (document.hidden) { pointers.clear(); pause(); } };
+  const visibility = () => {
+    if (document.hidden) {
+      pointers.clear();
+      if (tracking && watch !== null) resumeFollowing = following();
+      pause();
+    } else if (resumeFollowing !== null) {
+      const follow = resumeFollowing;
+      resumeFollowing = null;
+      start(follow);
+    }
+  };
   const pointerDown = (event: PointerEvent) => pointers.add(event.pointerId);
   const pointerUp = (event: PointerEvent) => {
     if (pointers.delete(event.pointerId) && pointers.size === 0) { scheduleHeading(); move(); }
@@ -169,7 +198,7 @@ export function createLocationController(map: MapLibreMap, publish: (state: Loca
   document.addEventListener("visibilitychange", visibility);
   map.getContainer().dataset.locationMode = "browse";
   return {
-    locate, toggle, north, pause,
+    locate, toggle, north, pause, release, setTracking,
     destroy() {
       disposed = true; pause();
       map.off("movestart", externalMove); map.off("rotate", rotate);

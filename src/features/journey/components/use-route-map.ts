@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
-import type { Map as MapLibreMap } from "maplibre-gl";
+import type { Map as MapLibreMap, PaddingOptions } from "maplibre-gl";
 import { claimJourneyMap, journeyMapPadding, releaseJourneyMap, type JourneyMapOwner } from "@/features/journey/map";
 import type { JourneyLeg } from "@/features/journey/model";
 import { journeyBounds } from "@/features/journey/planner";
@@ -28,8 +28,8 @@ export function useRouteMap(getMap: () => MapLibreMap | null, paint: RoutePainte
     draw(); map.on("idle", draw); map.on("style.load", redraw);
     return () => { map.off("idle", draw); map.off("style.load", redraw); };
   }, [getMap, paint]);
-  return useCallback((legs: JourneyLeg[]) => {
+  return useCallback((legs: JourneyLeg[], padding?: PaddingOptions) => {
     const bounds = journeyBounds(legs), map = getMap();
-    if (bounds && map) map.fitBounds(bounds, { padding: journeyMapPadding(map), maxZoom: 17, duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 400 });
+    if (bounds && map) map.fitBounds(bounds, { padding: padding ?? journeyMapPadding(map), maxZoom: 17, duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 400 });
   }, [getMap]);
 }

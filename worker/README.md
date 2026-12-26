@@ -49,6 +49,7 @@ writer lock next to the database, so overlapping CronJobs safely skip instead of
 
 ```bash
 uv run python worker/benchly_worker.py import-osm --database /data/benchly.sqlite
+uv run python worker/benchly_worker.py import-food-places --database /data/benchly.sqlite
 uv run python worker/benchly_worker.py enrich-batch --database /data/benchly.sqlite \
   --limit 1000 --max-runtime-hours 8 --max-download-gib 80
 uv run python worker/benchly_worker.py enrich-profile-batch --database /data/benchly.sqlite \

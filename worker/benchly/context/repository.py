@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from itertools import batched
 
 from sqlalchemy import delete
 from sqlalchemy.dialects.sqlite import insert
@@ -9,6 +10,7 @@ from benchly.context.models import (
     BuildingImportCell,
     BuildingSourceAsset,
     EnvironmentFeature,
+    FoodPlace,
     LandCoverFeature,
     OfficialContextSource,
 )
@@ -138,3 +140,9 @@ def upsert_building_cell(database, values: dict[str, object]) -> None:
         [BuildingImportCell.cell_key],
         ("bounds", "imported_at", "stats"),
     )
+
+
+def replace_food_places(database, rows: Sequence[dict[str, object]]) -> None:
+    write(database, delete(FoodPlace))
+    for batch in batched(rows, 1000):
+        write(database, insert(FoodPlace).values(list(batch)))

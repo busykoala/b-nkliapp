@@ -10,6 +10,8 @@ export type MapSheetPresentation = { snap: MapSheetSnap; scrollTop: number; open
 
 type Props = {
   label: string;
+  /** Names the running task in the minimized bar when it is more specific than the sheet. */
+  collapsedTitle?: string;
   resizeLabel: string;
   expandLabel: string;
   compactLabel: string;
@@ -44,7 +46,7 @@ function SheetContent({ children, snap, onSnapChange }: SheetContentProps) {
 const nextUp: Record<MapSheetSnap, MapSheetSnap> = { peek: "half", half: "full", full: "full" };
 const nextDown: Record<MapSheetSnap, MapSheetSnap> = { peek: "peek", half: "peek", full: "half" };
 
-export function MapSheetShell({ label, resizeLabel, expandLabel, compactLabel, minimizeLabel, minimizeActionLabel, closeLabel, mapLabel, onClose, initialSnap = "half", variant = "planner", languageTag, voiceId, headerAction, initialPresentation, onPresentationChange, footer, children }: Props) {
+export function MapSheetShell({ label, collapsedTitle = label, resizeLabel, expandLabel, compactLabel, minimizeLabel, minimizeActionLabel, closeLabel, mapLabel, onClose, initialSnap = "half", variant = "planner", languageTag, voiceId, headerAction, initialPresentation, onPresentationChange, footer, children }: Props) {
   const startingSnap = initialPresentation?.snap ?? initialSnap;
   const [snap, setSnap] = useState<MapSheetSnap>(startingSnap);
   const [resumeSnap, setResumeSnap] = useState<Exclude<MapSheetSnap, "peek">>(startingSnap === "full" ? "full" : "half");
@@ -156,7 +158,7 @@ export function MapSheetShell({ label, resizeLabel, expandLabel, compactLabel, m
       {(!desktop || visibleSnap === "peek") ? <button type="button" className="map-sheet-resize" aria-label={`${resizeActionLabel}. ${resizeLabel}`} title={resizeActionLabel} aria-expanded={visibleSnap !== "peek"} onClick={resize} onTouchStart={(event) => { startY.current = event.touches[0].clientY; }} onTouchEnd={(event) => release(event.changedTouches[0].clientY)}>
         <span className="map-sheet-handle" aria-hidden="true" />
         {visibleSnap !== "peek" && <span className="map-sheet-resize-label">{resizeActionLabel}</span>}
-        {visibleSnap === "peek" && <><span className="map-sheet-collapsed-title">{label}</span><Maximize2 className="map-sheet-expand-icon" size={17} aria-hidden="true" /></>}
+        {visibleSnap === "peek" && <><span className="map-sheet-collapsed-title">{collapsedTitle}</span><Maximize2 className="map-sheet-expand-icon" size={17} aria-hidden="true" /></>}
       </button> : <span aria-hidden="true" />}
       {visibleSnap !== "peek" && <button type="button" className="map-sheet-minimize" aria-label={minimizeLabel} title={minimizeLabel} onClick={minimize}><ChevronDown size={18} aria-hidden="true" /><span className="sr-only">{minimizeActionLabel}</span></button>}
     </div>

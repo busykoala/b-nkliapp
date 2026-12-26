@@ -99,6 +99,18 @@
       "purpose": "production"
     },
     {
+      "name": "food-places",
+      "schedule": "15 6 * * 0",
+      "deadline": 3600,
+      "args": [
+        "import-food-places",
+        "--database",
+        "/data/benchly.sqlite"
+      ],
+      "profile": "standard",
+      "purpose": "production"
+    },
+    {
       "name": "enrich",
       "schedule": "15 1 * * 1-6",
       "deadline": 29700,

@@ -28,6 +28,8 @@ export type WalkPlannerBodyProps = {
   onEnd: () => void;
   onReturn: (journey: ReturnJourney) => void;
   onInspectBench: (benchId: string) => void;
+  /** Minimizes the sheet so that the route fills the screen. */
+  onShowMap: () => void;
 };
 
 export function WalkPlannerBody(props: WalkPlannerBodyProps) {
