@@ -137,4 +137,20 @@ describe("journey providers", () => {
     await vi.advanceTimersByTimeAsync(15001);
     expect(await pending).toMatchObject({ options: [], partial: true });
   });
+
+  it.each([
+    { bufferMinutes: 0 as const, departure: "2026-09-05T07:30:00.000Z", comfortable: true },
+    { bufferMinutes: 6 as const, departure: "2026-09-05T07:00:00.000Z", comfortable: true },
+    { bufferMinutes: 10 as const, departure: "2026-09-05T07:30:00.000Z", comfortable: false },
+  ])("prefers trips with $bufferMinutes spare minutes to change, and marks those without", async ({ bufferMinutes, departure, comfortable }) => {
+    const place = (id: string) => ({ id, name: id, coordinate: { x: 47, y: 8 } });
+    const connection = (start: string, off: string, on: string) => ({ sections: [
+      { departure: { station: place("1"), departure: `2026-09-05T${start}:00Z` }, arrival: { station: place("2"), arrival: `2026-09-05T${off}:00Z` }, journey: { category: "IR", number: "15" } },
+      { departure: { station: place("2"), departure: `2026-09-05T${on}:00Z` }, arrival: { station: place("3"), arrival: "2026-09-05T08:20:00Z" }, journey: { category: "S", number: "5" } },
+    ] });
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ connections: [connection("07:00", "07:52", "08:00"), connection("07:30", "07:57", "08:00")] })));
+    const { quickTrips } = await import("@/features/journey/provider");
+    const [best] = await quickTrips({ from: "1", to: "3", time: "2026-09-05T08:30:00Z", arriveBy: true, speedKmh: 3, bufferMinutes }, new AbortController().signal);
+    expect(best).toMatchObject({ departure, comfortable, legs: [{ line: "IR 15" }, { line: "S 5" }] });
+  });
 });

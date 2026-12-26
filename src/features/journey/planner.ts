@@ -1,5 +1,5 @@
 import type { Translator } from "@/i18n/types";
-import { journeyMinutes, type JourneyLeg, type JourneyOption, type JourneyQuery } from "@/features/journey/model";
+import { journeyMinutes, TRANSFER_BUFFERS, type JourneyLeg, type JourneyOption, type JourneyQuery } from "@/features/journey/model";
 
 export const PREFERENCES_KEY = "benchly-journey-preferences";
 export type JourneyPreferences = {
@@ -17,7 +17,7 @@ export function parsePreferences(raw: string | null): JourneyPreferences {
   try {
     const saved = JSON.parse(raw ?? "null");
     if ([3, 4.2, 5.4].includes(saved?.speed)) preferences.speed = saved.speed;
-    if ([0, 3, 6, 10].includes(saved?.buffer)) preferences.buffer = saved.buffer;
+    if (TRANSFER_BUFFERS.includes(saved?.buffer)) preferences.buffer = saved.buffer;
   } catch { /* Invalid or older preferences use the defaults. */ }
   return preferences;
 }

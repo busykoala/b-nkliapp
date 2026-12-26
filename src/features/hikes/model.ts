@@ -1,4 +1,5 @@
-import type { JourneyOrigin, JourneyPoint } from "@/features/journey/model";
+import { swissWallTimeToIso } from "@/features/journey/model";
+import type { JourneyOrigin, JourneyPoint, JourneyQuery, QuickLeg, QuickTrip } from "@/features/journey/model";
 import type { RestStop } from "@/features/walks/model";
 import type { DailyForecast } from "@/integrations/weather/forecast";
 import type { UiMessage } from "@/i18n/message";
@@ -10,10 +11,10 @@ export const HIKE_STEEPNESS = { gentle: 12, moderate: 20, steep: 35 } as const;
 export const FORECAST_DAYS = 7;
 export const MEETING_TIME = "10:30";
 /** Time for lunch and benches before anyone travels home. */
-export const BREAK_MINUTES = 60;
+const BREAK_MINUTES = 60;
 const WINTER_MONTHS = [12, 1, 2, 3];
-/** Beyond this a day trip is mostly travel. */
-const LONGEST_TRAVEL_MINUTES = 150;
+/** Longest trip either person accepts, door to meeting point. */
+export const TRAVEL_LIMIT = { minimum: 30, maximum: 180, step: 15 } as const;
 
 export type HikeStop = JourneyPoint & { stationId: string };
 export type Hike = {
@@ -26,10 +27,12 @@ export type HikeSettings = {
   duration: keyof typeof HIKE_DURATIONS;
   steepness: keyof typeof HIKE_STEEPNESS;
   avoidDrops: boolean;
+  maxTravelMinutes: number;
+  bufferMinutes: JourneyQuery["bufferMinutes"];
 };
 export type HikeQuery = HikeSettings & { origins: [JourneyOrigin, JourneyOrigin] };
-/** Without changes, the meeting point is close enough to walk there. */
-export type HikeTravel = { departure: string; arrival: string; minutes: number; changes: number | null };
+/** Door to door, including the walk to or from the stop. Without legs it is close enough to walk. */
+export type HikeTravel = QuickTrip & { minutes: number; walkMinutes: number };
 export type HikeSuggestion = Pick<Hike, "id" | "name" | "winter" | "distance" | "minutes" | "ascent" | "maxSlope" | "start" | "end" | "url"> & {
   geometry: [number, number][]; forecast: DailyForecast; travel: [HikeTravel | null, HikeTravel | null]; benches: RestStop[];
 };
@@ -37,7 +40,7 @@ export type HikeResult = { query: HikeQuery; suggestions: HikeSuggestion[]; mess
 export type HikeDraft = { second: JourneyOrigin | null; settings: HikeSettings; result: HikeResult | null; selected: string; dirty: boolean };
 
 export const NEW_HIKE_DRAFT: HikeDraft = {
-  second: null, settings: { date: null, duration: "short", steepness: "moderate", avoidDrops: false }, result: null, selected: "", dirty: false,
+  second: null, settings: { date: null, duration: "short", steepness: "moderate", avoidDrops: false, maxTravelMinutes: 120, bufferMinutes: 6 }, result: null, selected: "", dirty: false,
 };
 
 export function hikeGeometry(line: string): [number, number][] {
@@ -74,7 +77,7 @@ export function bestDay(days: DailyForecast[]) {
 export function travelScore(minutes: [number | null, number | null]) {
   const [first, second] = minutes;
   if (first === null || second === null) return 0;
-  return Math.max(0, 1 - Math.max(first, second) / LONGEST_TRAVEL_MINUTES);
+  return Math.max(0, 1 - Math.max(first, second) / TRAVEL_LIMIT.maximum);
 }
 
 export function hikeScore(forecast: DailyForecast, travelMinutes: [number | null, number | null], benchesPerHour = 0) {
@@ -90,4 +93,17 @@ export function addDays(date: string, days: number) {
   const day = new Date(`${date}T12:00:00Z`);
   day.setUTCDate(day.getUTCDate() + days);
   return day.toISOString().slice(0, 10);
+}
+
+export function transferMinutes(legs: QuickLeg[]) {
+  return legs.slice(1).map((leg, index) => Math.floor((Date.parse(leg.departure) - Date.parse(legs[index].arrival)) / 60_000));
+}
+
+/** When everyone has walked, eaten and rested. */
+export function homewardTime(date: string, hikeMinutes: number) {
+  return new Date(Date.parse(swissWallTimeToIso(`${date}T${MEETING_TIME}`)!) + (hikeMinutes + BREAK_MINUTES) * 60_000).toISOString();
+}
+
+export function hikeDuration(minutes: number) {
+  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`;
 }

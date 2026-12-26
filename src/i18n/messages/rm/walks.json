@@ -125,7 +125,7 @@
     "result": {
       "title": "Vossas viandadas",
       "order": "L’emprim la pli bell’aura, lura viadis curts per tuts dus.",
-      "empty": "Chattà nagina viandada adattada. Empruvai in’autra durada, dapli pendenza u in auter di.",
+      "empty": "Chattà nagina viandada adattada. Empruvai in temp da viadi pli lung, in’autra durada, dapli pendenza u in auter di.",
       "noForecast": "La previsiun da l’aura n’è actualmain betg cuntanschibla. Empruvai pli tard anc ina giada.",
       "noTimetable": "L’urari na respunda betg cumplettamain. Perquai mancan tscherts viadis.",
       "winter": "Via da viandar d’enviern",
@@ -136,15 +136,25 @@
       "rhythm": "En media ina pausa pussaivla mintga {minutes} minutas.",
       "meeting": "Punct d’inscunter a las {time}: {place}",
       "end": "Arrivada: {place}",
-      "trip": "Da {origin}: {departure} → {arrival} (ca. {duration}, {changes, plural, =0 {direct} one {1 midada} other {# midadas}})",
-      "onFoot": "Da {origin}: ca. {duration} a pe",
-      "noTrip": "Da {origin}: chattà nagina colliaziun fin a las {time}",
-      "there": "Viadi vi",
-      "back": "Viadi enavos",
-      "thereFrom": "Viadi vi da {origin}",
-      "backTo": "Viadi enavos a {origin}",
+      "trip": "{duration} · {changes, plural, =0 {direct} one {1 midada, {transfer} min temp} other {# midadas, mintgamai almain {transfer} min temp}}",
+      "onFoot": "ca. {duration} a pe",
+      "noTrip": "Temp da viadi actualmain betg disponibel",
+      "there": "Viadi vi: urari",
+      "back": "Viadi enavos: urari",
       "show": "Mussar sin la charta",
-      "official": "Guardar la via tar SvizraMobila"
+      "official": "Guardar la via tar SvizraMobila",
+      "trips": "Viadi vi",
+      "tight": "Per midar resta damain temp che giavischà.",
+      "backFrom": "A partir da las {time} da {place}, cun in’ura pausa inclusa.",
+      "timetableLoading": "L’urari vegn chargià …",
+      "timetableFailed": "Urari actualmain betg disponibel. Serrar ed avrir anc ina giada.",
+      "noHomeward": "Chattà nagina colliaziun il medem di.",
+      "line": "{line} direcziun {direction}",
+      "change": "{minutes} min per midar",
+      "walkToStop": "ca. {minutes} min a pe fin a la fermada",
+      "walkHome": "ca. {minutes} min a pe fin a chasa",
+      "track": "{place}, binari {platform}",
+      "stand": "{place}, ur {platform}"
     },
     "information": "La durada correspunda al temp sin ils mussavias, senza pausas. Pendenzas e spundas èn calculadas or da datas dal terren. Controllai avant la partenza serradas, naiv e cundiziuns; decisivas èn la signalisaziun e la situaziun al lieu.",
     "source": "Vias: Uffizi federal da vias, chantuns, Fundaziun SvizraMobila. Previsiun: MeteoSvizra.",
@@ -156,6 +166,8 @@
       "thursday": "Gievgia",
       "friday": "Venderdi",
       "saturday": "Sonda"
-    }
+    },
+    "travel": "Temp da viadi per persuna",
+    "travelLimit": "maximalmain {duration}"
   }
 }

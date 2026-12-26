@@ -2,7 +2,7 @@ import "server-only";
 import { message } from "@/i18n/message";
 import { z } from "zod";
 import { DATA_RUNTIME } from "@/data/runtime.generated";
-import { assessTransfer, distanceMeters, summarizeJourney, swissWallTime, type JourneyLeg, type JourneyOption, type JourneyPoint, type JourneyQuery, type JourneyResult } from "@/features/journey/model";
+import { assessTransfer, distanceMeters, estimatedWalkSeconds, hasEnoughTime, summarizeJourney, swissWallTime, type JourneyLeg, type JourneyOption, type JourneyPoint, type JourneyQuery, type JourneyResult, type QuickLeg, type QuickTrip } from "@/features/journey/model";
 import { walkPath } from "@/features/routing/walking-provider";
 import { pathSeconds, type WalkPath as Walk } from "@/features/routing/walking";
 import { lookupTransfer, searchLocalStations, transitFeedDate } from "@/features/journey/gtfs";
@@ -183,6 +183,11 @@ async function buildConnection(raw: Connection, query: JourneyQuery, destination
   legs.push(walkLeg(`${id}-egress`, legs.at(-1)!.to, destination, egress, Date.parse(legs.at(-1)!.arrival), query.speedKmh));
   return summarizeJourney(id, legs);
 }
+async function fetchConnections(from: string, to: string, wall: string, arriveBy: boolean, ttl: number, signal: AbortSignal): Promise<unknown[]> {
+  const url = new URL(`${DATA_RUNTIME.transportApiBaseUrl}/connections`);
+  for (const [k, v] of Object.entries({ from, to, date: wall.slice(0, 10), time: wall.slice(11), isArrivalTime: arriveBy ? "1" : "0", limit: "6" })) url.searchParams.set(k, v);
+  return z.object({ connections: z.array(z.unknown()) }).parse(await json(url, signal, ttl)).connections;
+}
 export async function planJourney(query: JourneyQuery, destination: JourneyPoint): Promise<JourneyResult> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
@@ -224,11 +229,9 @@ export async function planJourney(query: JourneyQuery, destination: JourneyPoint
       try {
         const shift = query.arriveBy ? -pathSeconds(b.path!, query.speedKmh) : a.path ? pathSeconds(a.path, query.speedKmh) : 0;
         const wall = swissWallTime(new Date(Date.parse(query.time) + shift * 1000).toISOString());
-        const url = new URL(`${DATA_RUNTIME.transportApiBaseUrl}/connections`);
-        for (const [k, v] of Object.entries({ from: a.point.stationId!, to: b.point.stationId!, date: wall.slice(0, 10), time: wall.slice(11), isArrivalTime: query.arriveBy ? "1" : "0", limit: "6" })) url.searchParams.set(k, v);
-        const response = z.object({ connections: z.array(z.unknown()) }).parse(await json(url, signal, 30000));
+        const connections = await fetchConnections(a.point.stationId!, b.point.stationId!, wall, query.arriveBy, 30000, signal);
         // Process in order to get an early useful result within the bounded walking queue.
-        for (const [i, raw] of response.connections.slice(0, 6).entries()) {
+        for (const [i, raw] of connections.slice(0, 6).entries()) {
           if (signal.aborted) { partial = true; break; }
           const parsed = connectionSchema.safeParse(raw); if (!parsed.success) { partial = true; continue; }
           const option = await buildConnection(parsed.data, query, destination, a.path, b.path!, signal, `${a.point.stationId}-${b.point.stationId}-${i}`);
@@ -250,20 +253,34 @@ export async function nearestStation(origin: JourneyPoint, signal: AbortSignal):
   return (await nearby(origin, signal))[0] ?? null;
 }
 
-/** One timetable request to compare trips. The full plan with checked transfers stays in planJourney. */
-export async function latestArrival(from: string, to: string, arriveAt: string, signal: AbortSignal): Promise<{ departure: string; arrival: string; changes: number } | null> {
-  const wall = swissWallTime(arriveAt);
-  const url = new URL(`${DATA_RUNTIME.transportApiBaseUrl}/connections`);
-  for (const [k, v] of Object.entries({ from, to, date: wall.slice(0, 10), time: wall.slice(11), isArrivalTime: "1", limit: "3" })) url.searchParams.set(k, v);
-  const response = z.object({ connections: z.array(z.unknown()) }).parse(await json(url, signal, 1_800_000));
-  const trips = response.connections.flatMap((raw) => {
+type QuickQuery = { from: string; to: string; time: string; arriveBy: boolean } & Pick<JourneyQuery, "speedKmh" | "bufferMinutes">;
+
+/**
+ * One timetable request to compare trips, those with the wanted time to change first.
+ * Walks between stops are estimated here; planJourney checks the actual paths.
+ */
+export async function quickTrips({ from, to, time, arriveBy, speedKmh, bufferMinutes }: QuickQuery, signal: AbortSignal): Promise<QuickTrip[]> {
+  const wall = swissWallTime(time);
+  const connections = await fetchConnections(from, to, wall, arriveBy, 1_800_000, signal);
+  const trips = connections.flatMap((raw): QuickTrip[] => {
     const parsed = connectionSchema.safeParse(raw);
     if (!parsed.success) return [];
     const { sections } = parsed.data;
     const departure = iso(sections[0].departure.departure), arrival = iso(sections.at(-1)!.arrival.arrival);
-    // The timetable falls back to the evening before when nothing runs early enough.
-    if (Date.parse(arrival) > Date.parse(arriveAt) || swissWallTime(departure).slice(0, 10) !== wall.slice(0, 10)) return [];
-    return [{ departure, arrival, changes: Math.max(0, sections.filter((item) => item.journey).length - 1) }];
+    // The timetable falls back to neighbouring days when nothing suitable runs.
+    const inTime = arriveBy ? Date.parse(arrival) <= Date.parse(time) : Date.parse(departure) >= Date.parse(time);
+    if (!inTime || swissWallTime(departure).slice(0, 10) !== wall.slice(0, 10)) return [];
+    const legs = sections.flatMap(({ departure: start, arrival: end, journey }): QuickLeg[] => journey ? [{
+      line: `${journey.category ?? ""} ${journey.number ?? ""}`.trim(), direction: journey.to ?? null,
+      from: stop(start), to: stop(end), departure: iso(start.departure), arrival: iso(end.arrival),
+    }] : []);
+    if (!legs.length) return [];
+    const transfers = legs.slice(1).map((next, index) => assessTransfer(
+      (Date.parse(next.departure) - Date.parse(legs[index].arrival)) / 1000,
+      estimatedWalkSeconds(legs[index].to, next.from, speedKmh),
+      lookupTransfer(legs[index].to, next.from, wall.slice(0, 10)), bufferMinutes));
+    return [{ departure, arrival, legs, comfortable: transfers.every(hasEnoughTime) }];
   });
-  return trips.sort((a, b) => Date.parse(b.departure) - Date.parse(a.departure))[0] ?? null;
+  return trips.sort((a, b) => Number(b.comfortable) - Number(a.comfortable)
+    || (arriveBy ? Date.parse(b.departure) - Date.parse(a.departure) : Date.parse(a.arrival) - Date.parse(b.arrival)));
 }

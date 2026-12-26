@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { originSchema } from "@/features/journey/schema";
+import { originSchema, transferBufferSchema } from "@/features/journey/schema";
 import { sqlite } from "@/db/client";
 import { consumeRateLimit, getContributorIdentity } from "@/lib/security";
 import { findStations, planJourney } from "@/features/journey/provider";
@@ -9,7 +9,7 @@ import { searchGeoAdminLocations } from "@/integrations/geoadmin/client";
 import type { JourneyOrigin, JourneyResult } from "@/features/journey/model";
 
 const destination = originSchema.omit({ kind: true, stationId: true });
-const querySchema = z.object({ benchId: z.string().max(90).optional(), destination: destination.optional(), origin: originSchema, mode: z.enum(["walk", "transit"]), time: z.iso.datetime({ offset: true }), arriveBy: z.boolean(), speedKmh: z.union([z.literal(3), z.literal(4.2), z.literal(5.4)]), bufferMinutes: z.union([z.literal(0), z.literal(3), z.literal(6), z.literal(10)]) }).refine((q) => Boolean(q.benchId) !== Boolean(q.destination), "Expected exactly one destination");
+const querySchema = z.object({ benchId: z.string().max(90).optional(), destination: destination.optional(), origin: originSchema, mode: z.enum(["walk", "transit"]), time: z.iso.datetime({ offset: true }), arriveBy: z.boolean(), speedKmh: z.union([z.literal(3), z.literal(4.2), z.literal(5.4)]), bufferMinutes: transferBufferSchema }).refine((q) => Boolean(q.benchId) !== Boolean(q.destination), "Expected exactly one destination");
 export async function searchJourneyOrigins(input: string): Promise<JourneyOrigin[]> {
   const query = z.string().trim().min(2).max(80).parse(input);
   const { ipHash } = await getContributorIdentity(); consumeRateLimit(ipHash, "journey-search", 40, 60);

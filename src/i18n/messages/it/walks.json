@@ -125,7 +125,7 @@
     "result": {
       "title": "Le vostre escursioni",
       "order": "Prima il tempo migliore, poi viaggi brevi per entrambi.",
-      "empty": "Nessuna escursione adatta. Provate un’altra durata, più pendenza o un altro giorno.",
+      "empty": "Nessuna escursione adatta. Provate un tempo di viaggio più lungo, un’altra durata, più pendenza o un altro giorno.",
       "noForecast": "Le previsioni meteo non sono raggiungibili al momento. Riprovare più tardi.",
       "noTimetable": "L’orario non risponde completamente. Alcuni viaggi quindi mancano.",
       "winter": "Sentiero escursionistico invernale",
@@ -136,15 +136,25 @@
       "rhythm": "In media una pausa possibile ogni {minutes} minuti.",
       "meeting": "Ritrovo alle {time}: {place}",
       "end": "Arrivo: {place}",
-      "trip": "Da {origin}: {departure} → {arrival} (ca. {duration}, {changes, plural, =0 {diretto} one {1 cambio} other {# cambi}})",
-      "onFoot": "Da {origin}: ca. {duration} a piedi",
-      "noTrip": "Da {origin}: nessun collegamento trovato entro le {time}",
-      "there": "Andata",
-      "back": "Ritorno",
-      "thereFrom": "Andata da {origin}",
-      "backTo": "Ritorno verso {origin}",
+      "trip": "{duration} · {changes, plural, =0 {diretto} one {1 cambio, {transfer} min a disposizione} other {# cambi, almeno {transfer} min ciascuno}}",
+      "onFoot": "ca. {duration} a piedi",
+      "noTrip": "Tempo di viaggio al momento non disponibile",
+      "there": "Andata: orario",
+      "back": "Ritorno: orario",
       "show": "Mostrare sulla mappa",
-      "official": "Vedere il sentiero su SvizzeraMobile"
+      "official": "Vedere il sentiero su SvizzeraMobile",
+      "trips": "Viaggio di andata",
+      "tight": "Per cambiare resta meno tempo di quanto desiderato.",
+      "backFrom": "Dalle {time} da {place}, con un’ora di pausa inclusa.",
+      "timetableLoading": "Caricamento dell’orario …",
+      "timetableFailed": "Orario al momento non disponibile. Chiudere e riaprire.",
+      "noHomeward": "Nessun collegamento trovato nello stesso giorno.",
+      "line": "{line} direzione {direction}",
+      "change": "{minutes} min per cambiare",
+      "walkToStop": "ca. {minutes} min a piedi fino alla fermata",
+      "walkHome": "ca. {minutes} min a piedi fino a casa",
+      "track": "{place}, binario {platform}",
+      "stand": "{place}, corsia {platform}"
     },
     "information": "La durata corrisponde al tempo indicato sui cartelli, senza pause. Pendenze e pendii sono calcolati da dati del terreno. Prima di partire verificate chiusure, neve e condizioni; fanno stato la segnaletica e la situazione sul posto.",
     "source": "Sentieri: Ufficio federale delle strade, Cantoni, Fondazione SvizzeraMobile. Previsioni: MeteoSvizzera.",
@@ -156,6 +166,8 @@
       "thursday": "Giovedì",
       "friday": "Venerdì",
       "saturday": "Sabato"
-    }
+    },
+    "travel": "Tempo di viaggio a persona",
+    "travelLimit": "al massimo {duration}"
   }
 }

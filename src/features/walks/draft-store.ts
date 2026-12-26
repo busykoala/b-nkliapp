@@ -48,7 +48,7 @@ export async function loadStoredWalkDraft(): Promise<WalkDraftSnapshot | null> {
     const result = row.result_blob ? JSON.parse(inflateSync(row.result_blob, { maxOutputLength: 32 * 1024 * 1024 }).toString()) as WalkResult : null;
     if (result && !result.suggestions.some((item) => item.id === state.selected)) state.selected = result.suggestions[0]?.id ?? "";
     // Forecasts age quickly: keep what the two entered, but search again after a reload.
-    return { ...state, result, together: state.together ? { ...NEW_HIKE_DRAFT, ...state.together } : null };
+    return { ...state, result, together: state.together ? { ...NEW_HIKE_DRAFT, second: state.together.second, settings: { ...NEW_HIKE_DRAFT.settings, ...state.together.settings } } : null };
   } catch {
     // A corrupt or obsolete private draft is never allowed to break the map.
     return null;

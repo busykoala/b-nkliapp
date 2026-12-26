@@ -13,6 +13,7 @@ import { ChevronDown, Footprints, MapPin, RefreshCw } from "lucide-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import type { ReturnJourney } from "@/features/journey/model";
 import { RouteOpening } from "@/features/routing/components/route-opening";
+import { TransferBuffer } from "@/features/journey/components/transfer-buffer";
 import { StartPicker } from "@/features/routing/components/start-picker";
 import { journeyClock, journeyMinutes, PACE_OPTIONS, type JourneyLeg } from "@/features/journey/model";
 import { useJourneyPlanner, type JourneyDraftSnapshot } from "@/features/journey/components/use-journey-planner";
@@ -45,7 +46,7 @@ export function JourneyPlannerBody({ bench, initial, draft, onSnapshot, getMap }
   useSheetHeadingFocus(title);
   useEffect(() => { if (result) resultSection.current?.scrollIntoView({ block: "start", behavior: "instant" }); }, [result]);
   return <>
-      <RouteOpening eyebrow={t("journey.planner.eyebrow")} title={initial ? t(initial.arriveBy ? "journey.planner.there" : "journey.planner.return") : t("journey.planner.title")} titleRef={title}>
+      <RouteOpening eyebrow={t("journey.planner.eyebrow")} title={initial ? t("journey.planner.return") : t("journey.planner.title")} titleRef={title}>
         <p className="journey-destination"><MapPin size={15} /> {bench.title || t("common.values.bench")}</p>
       </RouteOpening>
       <details className={`journey-plan-controls${result ? " has-result" : ""}`} open={!result}>
@@ -57,7 +58,7 @@ export function JourneyPlannerBody({ bench, initial, draft, onSnapshot, getMap }
         <details className="journey-adjust"><summary>{t("journey.planner.adjust")} <small>{t(`routing.pace.${PACE_OPTIONS.find((p) => p.speed === speed)?.key ?? "normal"}`)}{mode === "transit" ? t("journey.planner.bufferSummary", {minutes: buffer}) : ""}</small></summary>
         <div className="journey-time"><label>{t("journey.planner.when")}<select value={timeMode} onChange={(e) => updateSettings({ timeMode: e.target.value as JourneySettings["timeMode"] })}><option value="now">{t("journey.planner.leaveNow")}</option><option value="departure">{t("journey.planner.departAt")}</option><option value="arrival">{t("journey.planner.arriveBy")}</option></select></label>{timeMode !== "now" && <label>{t("journey.planner.swissTime")}<input type="datetime-local" value={time} onChange={(e) => updateSettings({ time: e.target.value })} /></label>}</div>
         <fieldset className="journey-pace"><legend>{t("routing.controls.pace")}</legend><div>{PACE_OPTIONS.map((p, i) => <button key={p.speed} aria-pressed={speed === p.speed} onClick={() => updateSettings({ speed: p.speed })}><span className={`pace-drawing pace-${i}`}><Footprints size={24 + i * 3} /></span><strong>{t(`routing.pace.${p.key}`)}</strong><small>{format.number(p.speed)} km/h</small></button>)}</div><small>{t("journey.planner.paceExample", {minutes: Math.ceil(500 / (speed / 3.6) / 60)})}</small></fieldset>
-        {mode === "transit" && <fieldset className="journey-buffer"><legend>{t("journey.planner.buffer")}</legend><div>{([0, 3, 6, 10] as const).map((value) => <button key={value} aria-pressed={buffer === value} onClick={() => updateSettings({ buffer: value })}><span>+{value}</span><small>min</small></button>)}</div></fieldset>}
+        {mode === "transit" && <TransferBuffer value={buffer} onChange={(value) => updateSettings({ buffer: value })} />}
         </details>
         <button className="journey-submit" disabled={pending || !origin} onClick={() => submit()}><RefreshCw size={17} />{pending ? t("journey.planner.pending") : result ? t("journey.planner.update") : t("journey.planner.submit")}</button>
         {pending && <p role="status">{t("journey.planner.loading")}</p>}

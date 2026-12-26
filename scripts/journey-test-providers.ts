@@ -17,9 +17,9 @@ if (process.env.BENCHLY_JOURNEY_TEST_FIXTURES === "true") {
         return Response.json({ stations: [end] });
       }
       if (url.pathname.endsWith("connections")) {
-        // Trips planned for another day must arrive on that day.
-        const wanted = Date.parse(`${url.searchParams.get("date")}T${url.searchParams.get("time")}:00Z`) - 3 * 3_600_000;
-        const now = url.searchParams.get("isArrivalTime") === "1" && wanted > Date.now() + 6 * 3_600_000 ? wanted : Date.now();
+        // Trips planned for another day must run on that day.
+        const planned = Date.parse(`${url.searchParams.get("date")}T${url.searchParams.get("time")}:00Z`);
+        const now = planned < Date.now() + 6 * 3_600_000 ? Date.now() : url.searchParams.get("isArrivalTime") === "1" ? planned - 3 * 3_600_000 : planned;
         const at = (minutes: number) => new Date(now + minutes * 60_000).toISOString();
         return Response.json({ connections: [{ sections: [
           { departure: { station: bern, departure: at(10), platform: "2" }, arrival: { station: hb, arrival: at(40), platform: "31", prognosis: { platform: "32" } }, journey: { category: "IC", number: "8", to: "Zürich HB", passList: [] } },

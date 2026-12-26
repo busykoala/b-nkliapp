@@ -2,10 +2,10 @@ import type { UiMessage } from "@/i18n/message";
 /** Serializable journey model and pure calculations. No provider or database imports. */
 export type JourneyPoint = { label: string; labelKind?: "location" | "station" | "bench" | "waypoint"; latitude: number; longitude: number; stationId?: string; platform?: string };
 export type JourneyOrigin = JourneyPoint & { kind: "location" | "address" | "station" };
-export type ReturnJourney = { origin: JourneyOrigin; destination: JourneyPoint; time: string; arriveBy?: boolean };
+export type ReturnJourney = { origin: JourneyOrigin; destination: JourneyPoint; time: string; };
 export type JourneyQuery = {
   benchId?: string; destination?: JourneyPoint; origin: JourneyOrigin; mode: "transit" | "walk";
-  time: string; arriveBy: boolean; speedKmh: 3 | 4.2 | 5.4; bufferMinutes: 0 | 3 | 6 | 10;
+  time: string; arriveBy: boolean; speedKmh: 3 | 4.2 | 5.4; bufferMinutes: (typeof TRANSFER_BUFFERS)[number];
 };
 export type TransferTone = "plenty" | "fits" | "tight" | "insufficient" | "unknown";
 export type TransferAssessment = {
@@ -32,7 +32,12 @@ export type JourneyOption = {
   walkingSeconds: number; changes: number; complete: boolean; feasible: boolean; warnings: UiMessage[];
 };
 export type JourneyResult = { options: JourneyOption[]; fetchedAt: string; feedUpdatedAt: string | null; message?: UiMessage; partial: boolean };
+/** A timetable trip without checked walks, for comparing and showing at a glance. */
+export type QuickLeg = { line: string; direction: string | null; from: JourneyPoint; to: JourneyPoint; departure: string; arrival: string };
+export type QuickTrip = { departure: string; arrival: string; legs: QuickLeg[]; comfortable: boolean };
 export type TransferRule = { type: number; minimumSeconds: number | null; source: "official" };
+/** Extra minutes on top of the time a transfer needs. */
+export const TRANSFER_BUFFERS = [0, 3, 6, 10] as const;
 export const PACE_OPTIONS = [{ speed: 3, key: "leisurely" }, { speed: 4.2, key: "normal" }, { speed: 5.4, key: "brisk" }] as const;
 
 export function walkingSeconds(meters: number, speedKmh: number) { return Math.ceil(meters * 3.6 / speedKmh - 1e-9); }
@@ -42,6 +47,9 @@ export function distanceMeters(a: JourneyPoint, b: JourneyPoint) {
     + Math.cos(a.latitude * rad) * Math.cos(b.latitude * rad) * Math.sin((b.longitude - a.longitude) * rad / 2) ** 2;
   return 6371000 * 2 * Math.asin(Math.sqrt(Math.min(1, x)));
 }
+/** Paths are longer than the straight line between two places. */
+export function estimatedWalkSeconds(from: JourneyPoint, to: JourneyPoint, speedKmh: number) { return walkingSeconds(distanceMeters(from, to) * 1.3, speedKmh); }
+export function hasEnoughTime(transfer: TransferAssessment) { return transfer.tone === "fits" || transfer.tone === "plenty"; }
 export function assessTransfer(availableSeconds: number, walkSeconds: number | null, rule: TransferRule | null, bufferMinutes: number): TransferAssessment {
   const staySeated = rule?.type === 4;
   const minimum = rule?.minimumSeconds ?? null;
@@ -61,7 +69,7 @@ export function summarizeJourney(id: string, legs: JourneyLeg[], warnings: UiMes
     walkingSeconds: legs.filter((leg) => leg.mode === "walk").reduce((sum, leg) => sum + leg.durationSeconds, 0),
     changes: Math.max(0, vehicles.length - 1 - vehicles.filter((leg) => leg.transfer?.staySeated).length),
     complete: legs.every((leg) => leg.geometryQuality !== "missing" && !leg.warnings.length),
-    feasible: legs.every((leg) => !leg.transfer || !["tight", "insufficient", "unknown"].includes(leg.transfer.tone)), warnings };
+    feasible: legs.every((leg) => !leg.transfer || hasEnoughTime(leg.transfer)), warnings };
 }
 export function journeyClock(iso: string) { return new Intl.DateTimeFormat("de-CH", { timeZone: "Europe/Zurich", hour: "2-digit", minute: "2-digit" }).format(new Date(iso)); }
 export function journeyMinutes(seconds: number) { return `${Math.ceil(seconds / 60)} min`; }

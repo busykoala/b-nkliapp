@@ -15,6 +15,7 @@ test("two people find a hike from the walk planner and keep their choices after 
     await expect(start.locator(".journey-start-summary")).toBeVisible();
   }
   await panel.getByRole("switch", { name: /Höhenangst/ }).check();
+  await panel.getByRole("slider", { name: /Reisezeit pro Person/ }).fill("180");
   await submit.click();
 
   const results = panel.getByRole("region", { name: "Eure Wanderungen" });
@@ -22,16 +23,16 @@ test("two people find a hike from the walk planner and keep their choices after 
   const best = results.getByRole("article").first();
   await expect(best).toContainText("Klar, 18 °C");
   await expect(best).toContainText(/Bänkli/);
-  await expect(best.getByRole("button", { name: "Hinfahrt ab Bern" })).toBeVisible();
-  await results.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: testInfo.outputPath("hike-results.png") });
+  await best.getByText("Hinfahrt: Fahrplan").first().click();
+  await expect(best.getByText("IC 8 Richtung Zürich HB").first()).toBeVisible();
+  await best.getByText("Heimfahrt: Fahrplan").first().click();
+  await expect(best.getByText(/Ab \d\d:\d\d Uhr von/).first()).toBeVisible();
+  await expect(best.getByText("BUS 31 Richtung Lindenhof").filter({ visible: true })).toHaveCount(2);
+  await page.screenshot({ path: testInfo.outputPath("hike-timetable.png") });
 
-  await best.getByRole("button", { name: "Hinfahrt ab Bern" }).click();
-  const journey = page.getByRole("complementary", { name: "Dein Weg zum Bänkli" });
-  await expect(journey.getByRole("heading", { name: "Deine Hinfahrt" })).toBeVisible();
-  await expect(journey.locator(".journey-start-summary")).toContainText("Bern");
   await page.reload();
   await page.getByRole("button", { name: "Unterwegs", exact: true }).click();
   await expect(panel.getByRole("group", { name: "Zweiter Start" })).toContainText("Bahnhofplatz 1, Zürich");
   await expect(panel.getByRole("switch", { name: /Höhenangst/ })).toBeChecked();
+  await expect(panel.getByRole("slider", { name: /Reisezeit pro Person/ })).toHaveValue("180");
 });

@@ -2,12 +2,14 @@
 
 import { useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { Footprints, MapPin, Mountain, TrainFront, User } from "lucide-react";
+import { Footprints, MapPin, Mountain, User } from "lucide-react";
 import { useSheetHeadingFocus } from "@/components/use-sheet-heading-focus";
 import { BenchTrail } from "@/features/hikes/components/bench-trail";
+import { TripRow } from "@/features/hikes/components/trip-row";
 import { useHikePlanner } from "@/features/hikes/components/use-hike-planner";
-import { addDays, BREAK_MINUTES, FORECAST_DAYS, HIKE_DURATIONS, HIKE_STEEPNESS, MEETING_TIME, type HikeDraft, type HikeSettings, type HikeSuggestion } from "@/features/hikes/model";
-import { journeyClock, swissWallTime, swissWallTimeToIso, type JourneyOrigin, type ReturnJourney } from "@/features/journey/model";
+import { addDays, FORECAST_DAYS, hikeDuration, HIKE_DURATIONS, HIKE_STEEPNESS, MEETING_TIME, TRAVEL_LIMIT, type HikeDraft, type HikeQuery, type HikeSettings, type HikeSuggestion } from "@/features/hikes/model";
+import { swissWallTime } from "@/features/journey/model";
+import { TransferBuffer } from "@/features/journey/components/transfer-buffer";
 import { RouteOpening } from "@/features/routing/components/route-opening";
 import { StartPicker } from "@/features/routing/components/start-picker";
 import type { WalkPlannerBodyProps } from "@/features/walks/components/walk-planner";
@@ -15,13 +17,12 @@ import type { WalkDraftSnapshot } from "@/features/walks/model";
 import { WeatherConditionIcon } from "@/features/weather/components/weather-summary";
 import { formatDate } from "@/i18n/date";
 import { translateMessage } from "@/i18n/message";
-import { pointLabel } from "@/i18n/point-label";
 import styles from "./hike-planner.module.css";
 
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
 const options = <T extends object>(choices: T) => Object.keys(choices) as (keyof T)[];
 
-export function HikePlanner({ getMap, onSnapshot, onEnd, onReturn, draft, hike }: WalkPlannerBodyProps & { draft: WalkDraftSnapshot; hike: HikeDraft }) {
+export function HikePlanner({ getMap, onSnapshot, onEnd, draft, hike }: WalkPlannerBodyProps & { draft: WalkDraftSnapshot; hike: HikeDraft }) {
   const t = useTranslations();
   const title = useRef<HTMLHeadingElement>(null);
   const [ending, setEnding] = useState(false);
@@ -47,6 +48,9 @@ export function HikePlanner({ getMap, onSnapshot, onEnd, onReturn, draft, hike }
         </select></label></div>
         <fieldset className="walk-options"><legend>{t("walks.together.duration")}</legend><div>{options(HIKE_DURATIONS).map((duration) => <button type="button" key={duration} aria-pressed={settings.duration === duration} onClick={() => p.change({ duration })}>{t(`walks.together.durations.${duration}`)}</button>)}</div></fieldset>
         <fieldset className={`walk-options ${styles.steepness}`}><legend>{t("walks.together.steepness")}</legend><div>{options(HIKE_STEEPNESS).map((steepness) => <button type="button" key={steepness} aria-pressed={settings.steepness === steepness} onClick={() => p.change({ steepness })}>{t(`walks.together.steepnesses.${steepness}`)}<small>{t("walks.together.percent", { percent: HIKE_STEEPNESS[steepness] })}</small></button>)}</div></fieldset>
+        <label className={styles.slider}><span><strong>{t("walks.together.travel")}</strong><span>{t("walks.together.travelLimit", { duration: hikeDuration(settings.maxTravelMinutes) })}</span></span>
+          <input type="range" min={TRAVEL_LIMIT.minimum} max={TRAVEL_LIMIT.maximum} step={TRAVEL_LIMIT.step} value={settings.maxTravelMinutes} aria-valuetext={t("walks.together.travelLimit", { duration: hikeDuration(settings.maxTravelMinutes) })} onChange={(event) => p.change({ maxTravelMinutes: Number(event.target.value) })} /></label>
+        <TransferBuffer value={settings.bufferMinutes} onChange={(bufferMinutes) => p.change({ bufferMinutes })} />
         <DropsToggle settings={settings} onChange={p.change} />
         <button type="button" className="journey-submit" disabled={!origin || !second || p.pending} onClick={p.submit}><Footprints size={20} aria-hidden="true" />{result ? t("walks.together.update") : t("walks.together.submit")}</button>
         {p.pending && <p role="status">{t("walks.together.pending")}</p>}
@@ -59,7 +63,7 @@ export function HikePlanner({ getMap, onSnapshot, onEnd, onReturn, draft, hike }
       <h2 className={styles.title}>{t("walks.together.result.title")}</h2>
       <p>{t("walks.together.result.order")}</p>
       <ol className={styles.list}>{result.suggestions.map((suggestion, index) => <li key={suggestion.id}>
-        <HikeCard hike={suggestion} number={index + 1} weekday={weekday(suggestion.forecast.date)} origins={result.query.origins} selected={suggestion.id === p.chosen?.id} onSelect={() => p.select(suggestion)} onJourney={onReturn} />
+        <HikeCard hike={suggestion} number={index + 1} weekday={weekday(suggestion.forecast.date)} query={result.query} selected={suggestion.id === p.chosen?.id} onSelect={() => p.select(suggestion)} />
       </li>)}</ol>
     </section>}
     <footer className="journey-sources"><details><summary>{t("routing.controls.goodToKnow")}</summary><p>{t("walks.together.information")}</p><p>{t("walks.information.privacy")}</p></details><p>{t("walks.together.source")}</p><button type="button" className="walk-end-action" disabled={ending} onClick={() => { setEnding(true); void p.settleSaves().then(onEnd); }}>{t("walks.planner.end")}</button></footer>
@@ -74,33 +78,22 @@ function DropsToggle({ settings, onChange }: { settings: HikeSettings; onChange:
   </label>;
 }
 
-function HikeCard({ hike, number, weekday, origins, selected, onSelect, onJourney }: {
-  hike: HikeSuggestion; number: number; weekday: string; origins: [JourneyOrigin, JourneyOrigin]; selected: boolean;
-  onSelect: () => void; onJourney: (journey: ReturnJourney) => void;
+function HikeCard({ hike, number, weekday, query, selected, onSelect }: {
+  hike: HikeSuggestion; number: number; weekday: string; query: HikeQuery; selected: boolean;
+  onSelect: () => void;
 }) {
   const t = useTranslations();
   const format = useFormatter();
   const { condition, temperatureMax } = hike.forecast;
-  const meeting = `${hike.forecast.date}T${MEETING_TIME}`;
-  const homeward = swissWallTime(new Date(Date.parse(swissWallTimeToIso(meeting)!) + (hike.minutes + BREAK_MINUTES) * 60_000).toISOString());
-  const duration = (minutes: number) => minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`;
   return <article className={styles.card} data-selected={selected}>
     <h3>{number}. {hike.name}</h3>
     {hike.winter && <p className={styles.kind}>{t("walks.together.result.winter")}</p>}
     <p className={styles.weather}><span aria-hidden="true"><WeatherConditionIcon condition={condition} night={false} /></span><strong>{t("walks.together.result.weather", { weekday, date: formatDate(`${hike.forecast.date}T12:00:00Z`, t, "dayMonth"), condition: t(`bench.weather.conditions.${condition === "partly-cloudy" ? "partlyCloudy" : condition}`) })}{temperatureMax !== null && `, ${t("walks.together.result.temperature", { degrees: Math.round(temperatureMax) })}`}</strong></p>
-    <p>{t("walks.together.result.facts", { distance: format.number(hike.distance / 1000, { maximumFractionDigits: 1 }), duration: duration(hike.minutes), ascent: hike.ascent, slope: hike.maxSlope })}</p>
+    <p>{t("walks.together.result.facts", { distance: format.number(hike.distance / 1000, { maximumFractionDigits: 1 }), duration: hikeDuration(hike.minutes), ascent: hike.ascent, slope: hike.maxSlope })}</p>
     <BenchTrail benches={hike.benches} hikeMinutes={hike.minutes} />
     <p><MapPin size={18} aria-hidden="true" /> {t("walks.together.result.meeting", { time: MEETING_TIME, place: hike.start.label })}{hike.end.stationId !== hike.start.stationId && <><br />{t("walks.together.result.end", { place: hike.end.label })}</>}</p>
-    <ul className={styles.trips}>{origins.map((person, index) => {
-      const trip = hike.travel[index], from = pointLabel(person, t);
-      return <li key={index}>
-        <p>{trip?.changes === null ? <Footprints size={18} aria-hidden="true" /> : <TrainFront size={18} aria-hidden="true" />} {trip ? trip.changes === null ? t("walks.together.result.onFoot", { origin: from, duration: duration(trip.minutes) }) : t("walks.together.result.trip", { origin: from, departure: journeyClock(trip.departure), arrival: journeyClock(trip.arrival), duration: duration(trip.minutes), changes: trip.changes }) : t("walks.together.result.noTrip", { origin: from, time: MEETING_TIME })}</p>
-        {selected && <div>
-          <button type="button" aria-label={t("walks.together.result.thereFrom", { origin: from })} onClick={() => onJourney({ origin: person, destination: hike.start, time: meeting, arriveBy: true })}>{t("walks.together.result.there")}</button>
-          <button type="button" aria-label={t("walks.together.result.backTo", { origin: from })} onClick={() => onJourney({ origin: { ...hike.end, kind: "station" }, destination: person, time: homeward })}>{t("walks.together.result.back")}</button>
-        </div>}
-      </li>;
-    })}</ul>
+    <section className={styles.trips} aria-label={t("walks.together.result.trips")}><h4>{t("walks.together.result.trips")}</h4><ul>{query.origins.map((person, index) =>
+      <TripRow key={[index, person.latitude, person.longitude, hike.forecast.date, query.bufferMinutes].join()} person={person} trip={hike.travel[index]} hike={hike} bufferMinutes={query.bufferMinutes} />)}</ul></section>
     {selected ? hike.url && <a href={hike.url} target="_blank" rel="noreferrer">{t("walks.together.result.official")}</a>
       : <button type="button" className={styles.show} onClick={onSelect}>{t("walks.together.result.show")}</button>}
   </article>;

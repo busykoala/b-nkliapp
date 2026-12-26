@@ -24,7 +24,7 @@ export function useJourneyPlanner(benchId: string, getMap: () => MapLibreMap | n
   const restored = draft?.benchId === benchId ? draft : null;
   const [origin, setOrigin] = useState<JourneyOrigin | null>(restored?.origin ?? initial?.origin ?? null);
   const [settings, setSettings] = useState<JourneySettings>(() => restored?.settings ?? ({
-    ...readPreferences(), mode: "transit", timeMode: initial ? initial.arriveBy ? "arrival" : "departure" : "now", time: initial?.time ?? swissWallTime(new Date().toISOString()),
+    ...readPreferences(), mode: "transit", timeMode: initial ? "departure" : "now", time: initial?.time ?? swissWallTime(new Date().toISOString()),
   }));
   const { mode, timeMode, time, speed, buffer } = settings;
   const [result, setResult] = useState<JourneyResult | null>(restored?.result ?? null); const [selected, setSelected] = useState(restored?.selected ?? ""); const [activeLeg, setActiveLeg] = useState<string | null>(restored?.activeLeg ?? null);

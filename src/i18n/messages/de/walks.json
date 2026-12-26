@@ -125,7 +125,7 @@
     "result": {
       "title": "Eure Wanderungen",
       "order": "Zuerst das schönste Wetter, dann kurze Anreisen für beide.",
-      "empty": "Keine passende Wanderung gefunden. Versucht eine andere Dauer, mehr Steigung oder einen anderen Tag.",
+      "empty": "Keine passende Wanderung gefunden. Versucht eine längere Reisezeit, eine andere Dauer, mehr Steigung oder einen anderen Tag.",
       "noForecast": "Die Wetterprognose ist gerade nicht erreichbar. Bitte später nochmals versuchen.",
       "noTimetable": "Der Fahrplan antwortet gerade nicht vollständig. Die Anreise fehlt deshalb teilweise.",
       "winter": "Winterwanderweg",
@@ -136,15 +136,25 @@
       "rhythm": "Im Schnitt alle {minutes} Minuten eins zum Verschnaufen.",
       "meeting": "Treffpunkt {time} Uhr: {place}",
       "end": "Ziel: {place}",
-      "trip": "Ab {origin}: {departure} → {arrival} (ca. {duration}, {changes, plural, =0 {direkt} one {1× umsteigen} other {#× umsteigen}})",
-      "onFoot": "Ab {origin}: ca. {duration} zu Fuss",
-      "noTrip": "Ab {origin}: keine Verbindung bis {time} Uhr gefunden",
-      "there": "Hinfahrt",
-      "back": "Heimfahrt",
-      "thereFrom": "Hinfahrt ab {origin}",
-      "backTo": "Heimfahrt nach {origin}",
+      "trip": "{duration} · {changes, plural, =0 {direkt} one {1× umsteigen, {transfer} min Zeit} other {#× umsteigen, je mindestens {transfer} min Zeit}}",
+      "onFoot": "ca. {duration} zu Fuss",
+      "noTrip": "Reisezeit gerade nicht abrufbar",
+      "there": "Hinfahrt: Fahrplan",
+      "back": "Heimfahrt: Fahrplan",
       "show": "Auf der Karte zeigen",
-      "official": "Weg bei SchweizMobil ansehen"
+      "official": "Weg bei SchweizMobil ansehen",
+      "trips": "Anreise",
+      "tight": "Beim Umsteigen bleibt weniger Zeit als gewünscht.",
+      "backFrom": "Ab {time} Uhr von {place}, mit einer Stunde Pause eingerechnet.",
+      "timetableLoading": "Fahrplan wird geladen …",
+      "timetableFailed": "Fahrplan gerade nicht verfügbar. Zuklappen und nochmals öffnen.",
+      "noHomeward": "Keine Verbindung am selben Tag gefunden.",
+      "line": "{line} Richtung {direction}",
+      "change": "{minutes} min zum Umsteigen",
+      "walkToStop": "ca. {minutes} min zu Fuss zur Haltestelle",
+      "walkHome": "ca. {minutes} min zu Fuss nach Hause",
+      "track": "{place}, Gleis {platform}",
+      "stand": "{place}, Kante {platform}"
     },
     "information": "Die Dauer entspricht der Wegweiserzeit ohne Pausen. Steigung und Abhänge sind aus Geländedaten berechnet. Prüft vor dem Start Sperrungen, Schnee und Verhältnisse; massgebend sind Signalisation und Situation vor Ort.",
     "source": "Wanderwege: Bundesamt für Strassen, Kantone, Stiftung SchweizMobil. Prognose: MeteoSchweiz.",
@@ -156,6 +166,8 @@
       "thursday": "Donnerstag",
       "friday": "Freitag",
       "saturday": "Samstag"
-    }
+    },
+    "travel": "Reisezeit pro Person",
+    "travelLimit": "höchstens {duration}"
   }
 }

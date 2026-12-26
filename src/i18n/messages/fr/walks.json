@@ -125,7 +125,7 @@
     "result": {
       "title": "Vos randonnées",
       "order": "D’abord le plus beau temps, puis des trajets courts pour les deux.",
-      "empty": "Aucune randonnée adaptée. Essayez une autre durée, une pente plus forte ou un autre jour.",
+      "empty": "Aucune randonnée adaptée. Essayez un temps de trajet plus long, une autre durée, une pente plus forte ou un autre jour.",
       "noForecast": "Les prévisions météo sont indisponibles pour le moment. Veuillez réessayer plus tard.",
       "noTimetable": "L’horaire ne répond pas complètement. Certains trajets manquent donc.",
       "winter": "Chemin de randonnée hivernale",
@@ -136,15 +136,25 @@
       "rhythm": "En moyenne une pause possible toutes les {minutes} minutes.",
       "meeting": "Rendez-vous à {time} : {place}",
       "end": "Arrivée : {place}",
-      "trip": "De {origin} : {departure} → {arrival} (env. {duration}, {changes, plural, =0 {direct} one {1 changement} other {# changements}})",
-      "onFoot": "De {origin} : env. {duration} à pied",
-      "noTrip": "De {origin} : aucune liaison trouvée avant {time}",
-      "there": "Aller",
-      "back": "Retour",
-      "thereFrom": "Aller depuis {origin}",
-      "backTo": "Retour vers {origin}",
+      "trip": "{duration} · {changes, plural, =0 {direct} one {1 changement, {transfer} min disponibles} other {# changements, au moins {transfer} min à chaque fois}}",
+      "onFoot": "env. {duration} à pied",
+      "noTrip": "Temps de trajet indisponible pour le moment",
+      "there": "Aller : horaire",
+      "back": "Retour : horaire",
       "show": "Montrer sur la carte",
-      "official": "Voir le chemin sur SuisseMobile"
+      "official": "Voir le chemin sur SuisseMobile",
+      "trips": "Trajet aller",
+      "tight": "Il reste moins de temps que souhaité pour changer.",
+      "backFrom": "Dès {time} depuis {place}, avec une heure de pause comprise.",
+      "timetableLoading": "Chargement de l’horaire …",
+      "timetableFailed": "Horaire indisponible pour le moment. Refermer puis rouvrir.",
+      "noHomeward": "Aucune liaison trouvée le même jour.",
+      "line": "{line} direction {direction}",
+      "change": "{minutes} min pour changer",
+      "walkToStop": "env. {minutes} min à pied jusqu’à l’arrêt",
+      "walkHome": "env. {minutes} min à pied jusqu’à la maison",
+      "track": "{place}, voie {platform}",
+      "stand": "{place}, quai {platform}"
     },
     "information": "La durée correspond au temps indiqué sur les panneaux, sans pauses. Pentes et dévers sont calculés à partir de données de terrain. Vérifiez les fermetures, la neige et les conditions avant de partir ; la signalisation et la situation sur place font foi.",
     "source": "Chemins : Office fédéral des routes, cantons, Fondation SuisseMobile. Prévisions : MétéoSuisse.",
@@ -156,6 +166,8 @@
       "thursday": "Jeudi",
       "friday": "Vendredi",
       "saturday": "Samedi"
-    }
+    },
+    "travel": "Temps de trajet par personne",
+    "travelLimit": "{duration} au maximum"
   }
 }
