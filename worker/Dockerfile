@@ -20,6 +20,7 @@ RUN uv sync --frozen --group test --no-install-project
 COPY config ./config
 COPY worker ./worker
 COPY scripts/prune-panorama-orphans.py ./scripts/prune-panorama-orphans.py
+COPY scripts/generate_hikes.py scripts/hike_surroundings.py scripts/generate_dialect_geography.py ./scripts/
 COPY scripts/publish-panorama-repaint.py ./scripts/publish-panorama-repaint.py
 COPY scripts/panorama-art ./scripts/panorama-art
 COPY src/db/migrations.ts src/db/knowledge-migrations.ts ./src/db/
