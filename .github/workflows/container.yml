@@ -45,7 +45,7 @@ jobs:
     container:
       # Match package-lock.json exactly: browser revisions and their system
       # libraries are already present, avoiding 16 concurrent apt/download jobs.
-      image: mcr.microsoft.com/playwright:v1.62.1-noble
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
       options: --user 1001
     timeout-minutes: 8
     strategy:
@@ -147,7 +147,7 @@ jobs:
   browser-smoke:
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/playwright:v1.62.1-noble
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
       options: --user 1001
     # Include container startup and both sequential release-critical shards.
     timeout-minutes: 8
@@ -182,7 +182,7 @@ jobs:
           python-version: "3.12"
       - uses: astral-sh/setup-uv@v7
         with:
-          version: "0.11.21"
+          version: "0.13.10"
           enable-cache: true
       - run: uv sync --frozen
       - name: Test worker

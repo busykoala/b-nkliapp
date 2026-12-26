@@ -28,6 +28,8 @@ const nextConfig: NextConfig = {
     ];
   },
   experimental: {
+    // It stops builds and adds rules to AGENTS.md; the npm audit gate in CI covers security updates.
+    agentUpgrade: false,
     serverActions: {
       bodySizeLimit: "2mb",
     },
