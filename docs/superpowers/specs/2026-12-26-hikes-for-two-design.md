@@ -2,12 +2,15 @@
 
 **Why:** Two people, often elderly and living in different places, want to meet for a hike with good weather and no unpleasant surprises. One familiar entry is easier than a second feature, so this extends "Spaziergang entdecken".
 
-**Behaviour:** Adding a second start switches the planner from generated walks to signposted hikes. Filters: day (today, or the best of the next seven), duration, steepest 100 m, longest trip per person, time to change trains, "Höhenangst" and "Mit Hund". Results are ranked by weather (60%), the longer of the two trips (30%) and benches per hour (10%). Each hike shows its benches as a small drawn trail. Outward and homeward timetables open inside the suggestion. A single walker sees no change apart from the new button.
+**Behaviour:** Adding a second start switches the planner from generated walks to signposted hikes. Filters: day (today, or the best of the next seven), duration, steepest 100 m, longest trip per person, time to change trains, "Höhenangst" and "Mit Hund". Results are ranked by weather (50%), the longer of the two trips (25%), scenery (15%) and benches per hour (10%). Each hike shows its benches as a small drawn trail. Outward and homeward timetables open inside the suggestion. A single walker sees no change apart from the new button.
 
-**Approaches:** Official Wanderland and winter routes were chosen over generating walks near the midpoint: they are signposted, and steepness and drops can be checked in advance. Public transport only, because that allows different start and end points.
+**Approaches:** Official Wanderland and winter routes were chosen over generating walks near the midpoint: they are signposted, and steepness and drops can be checked in advance. More choice comes from dividing long official stages at stops and from named OpenStreetMap trails; picking hikes by hand yields only a few dozen, and routes generated on the whole path network are not proven hikes. Public transport only, because that allows different start and end points.
 
 **Decisions**
 - `scripts/generate_hikes.py` precomputes everything static into `src/features/hikes/hikes.generated.json`. Routes change about once a year, so there is no import job or table.
+- Every hike, old or new, spends at most 10% and less than 500 m at a stretch beside a tertiary or larger road, and at most 5% within 300 m of a motorway. At most a third leads through built-up areas, lake promenades excepted. Smaller roads are not counted.
+- Sections and local trails also need a lake shore, viewpoint or waterfall, and mostly new ground compared with other hikes of similar length. The card shows these sights.
+- Sections keep the pace of the published stage and lead in the direction with less ascent. Times of local trails follow DIN 33466, scaled to the signposted times.
 - Forecasts come from the MeteoSwiss local forecast (three daily files), fetched by the web app and kept in memory for one hour.
 - At most ten candidates trigger timetable requests: one per person and hike, within the existing daily budget.
 - Everyone meets at the chosen time, 10:30 unless changed, and nobody arrives more than an hour early. When that time is too soon today, they meet as soon as both can be there; every hike ends 30 minutes before sunset.

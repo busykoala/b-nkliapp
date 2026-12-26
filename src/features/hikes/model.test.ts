@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { benchSlots, bestDay, hikeScore, inSeason, suitsWalkers, travelScore, weatherScore, type Hike, type HikeSettings } from "./model";
+import { benchSlots, bestDay, HIKE_DURATIONS, hikeScore, inSeason, suitsWalkers, travelScore, weatherScore, type Hike, type HikeSettings } from "./model";
+import hikes from "./hikes.generated.json";
 import type { DailyForecast } from "@/integrations/weather/forecast";
 import type { RestStop } from "@/features/walks/model";
 
 const stop = { stationId: "1", label: "Bern", latitude: 46.9, longitude: 7.4 };
-const hike: Hike = { id: "a", name: "Weg", winter: false, easy: true, dogs: true, distance: 6000, minutes: 100, ascent: 80, maxSlope: 11, dropMeters: 0, maxElevation: 600, start: stop, end: stop, forecastPoint: "1;1", url: "", line: "7.4,46.9 7.5,46.9" };
+const hike: Hike = { id: "a", name: "Weg", winter: false, easy: true, dogs: true, distance: 6000, minutes: 100, ascent: 80, maxSlope: 11, dropMeters: 0, maxElevation: 600, lakeShare: 0, viewpoints: 0, waterfalls: 0, scenery: 0, start: stop, end: stop, forecastPoint: "1;1", url: "", line: "7.4,46.9 7.5,46.9" };
 const settings: HikeSettings = { date: null, meetingTime: "10:30", duration: "short", steepness: "gentle", avoidDrops: false, withDog: false, maxTravelMinutes: 120, bufferMinutes: 6 };
 const day = (date: string, condition: DailyForecast["condition"], precipitationMm = 0, temperatureMax: number | null = 15): DailyForecast => ({ date, condition, precipitationMm, temperatureMax });
 
@@ -50,18 +51,29 @@ describe("hike ranking", () => {
   });
 
   it("lets good weather outweigh a shorter trip", () => {
-    expect(hikeScore(day("2027-05-01", "clear"), [110, 100])).toBeGreaterThan(hikeScore(day("2027-05-01", "rain", 5), [20, 20], 12));
+    expect(hikeScore(day("2027-05-01", "clear"), [110, 100])).toBeGreaterThan(hikeScore(day("2027-05-01", "rain", 5), [20, 20], 1, 12));
   });
 
   it("prefers relaxed changes between otherwise equal hikes", () => {
     const sunny = day("2027-05-01", "clear");
-    expect(hikeScore(sunny, [60, 60], 6, true)).toBeGreaterThan(hikeScore(sunny, [60, 60], 6, false));
+    expect(hikeScore(sunny, [60, 60], 0, 6, true)).toBeGreaterThan(hikeScore(sunny, [60, 60], 0, 6, false));
+  });
+
+  it("prefers the more beautiful of two otherwise equal hikes", () => {
+    const sunny = day("2027-05-01", "clear");
+    expect(hikeScore(sunny, [60, 60], .8)).toBeGreaterThan(hikeScore(sunny, [60, 60], .2));
   });
 
   it("judges travel by the person with the longer trip", () => {
     expect(travelScore([60, 60])).toBeGreaterThan(travelScore([10, 100]));
     expect(travelScore([10, null])).toBe(0);
   });
+});
+
+it("contains only hikes the planner can offer", () => {
+  const everyDuration = Object.keys(HIKE_DURATIONS) as HikeSettings["duration"][];
+  const unreachable = (hikes as unknown as Hike[]).filter((route) => !everyDuration.some((duration) => suitsWalkers(route, { ...settings, duration, steepness: "steep" })));
+  expect(unreachable.map(({ id }) => id)).toEqual([]);
 });
 
 it("draws neighbouring benches once and keeps the last one on the trail", () => {

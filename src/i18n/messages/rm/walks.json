@@ -124,7 +124,7 @@
     "failed": "Propostas actualmain betg disponiblas. Spetgai in mument ed empruvai anc ina giada.",
     "result": {
       "title": "Vossas excursiuns",
-      "order": "L’emprim la pli bell’aura, lura viadis curts per tuts dus.",
+      "order": "L’emprim bell’aura, lura viadis curts per tuts dus, bellas vistas e bancs.",
       "empty": "Chattà nagina excursiun adattada. Empruvai in temp da viadi pli lung, in’autra durada, dapli pendenza, in’autra ura u in auter di.",
       "noForecast": "La previsiun da l’aura n’è actualmain betg cuntanschibla. Empruvai pli tard anc ina giada.",
       "noTimetable": "L’urari na respunda betg cumplettamain. Perquai mancan tscherts viadis.",
@@ -132,6 +132,9 @@
       "weather": "{weekday}, {date}: {condition}",
       "temperature": "{degrees} °C",
       "facts": "{distance} km · ca. {duration} · ↑ {ascent} m · maximalmain {slope} % stip",
+      "lake": "{percent} % datiers d’in lai",
+      "viewpoints": "{count, plural, one {# punct da vista} other {# puncts da vista}}",
+      "waterfalls": "{count, plural, one {# cascada} other {# cascadas}}",
       "benches": "{count, plural, =0 {Qua n’è registrà nagin banc. Prendai cun vus in plimatsch da seser!} one {In banc as spetga per via.} other {# bancs as spetgan per via.}}",
       "rhythm": "En media ina pausa pussaivla mintga {minutes} minutas.",
       "meeting": "Lieu d’inscunter a las {time}: {place}",
@@ -143,6 +146,7 @@
       "back": "Viadi da return: urari",
       "show": "Mussar sin la charta",
       "official": "Guardar la senda tar SvizraMobila",
+      "localTrail": "Guardar la senda sin la charta da viandar",
       "trips": "Viadi",
       "tight": "Per midar resta damain temp che giavischà.",
       "backFrom": "A partir da las {time} da {place}, cun in’ura pausa inclusa.",
@@ -157,8 +161,8 @@
       "stand": "{place}, perrun {platform}",
       "emptyToday": "Oz n’è pli pussaivla nagina excursiun adattada avant la notg. Empruvai ina durada pli curta, in temp da viadi pli lung u in auter di."
     },
-    "information": "La durada correspunda al temp sin ils mussavias, senza pausas. Pendenzas e spundas èn calculadas or da datas dal terren. Controllai avant la partenza serradas, naiv e cundiziuns; decisivas èn la signalisaziun e la situaziun al lieu.",
-    "source": "Sendas: Uffizi federal da vias, chantuns, Fundaziun SvizraMobila. Previsiun: MeteoSvizra.",
+    "information": "La durada correspunda al temp sin ils mussavias, senza pausas; per parts da rutas e sendas localas è ella calculada. Sendas che van ditg sper vias grondas u autostradas èn exclusas, uschè lunsch che OpenStreetMap las enconuscha. Pendenzas e spundas èn calculadas or da datas dal terren. Controllai avant la partenza serradas, naiv e cundiziuns; decisivas èn la signalisaziun e la situaziun al lieu.",
+    "source": "Sendas: Uffizi federal da vias, chantuns, Fundaziun SvizraMobila, contribuents dad OpenStreetMap. Previsiun: MeteoSvizra.",
     "weekdays": {
       "sunday": "Dumengia",
       "monday": "Glindesdi",

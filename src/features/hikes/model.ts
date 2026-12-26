@@ -4,7 +4,7 @@ import type { RestStop } from "@/features/walks/model";
 import type { DailyForecast } from "@/integrations/weather/forecast";
 import type { UiMessage } from "@/i18n/message";
 
-/** Longest published walking time in minutes; each choice starts where the previous one ends. */
+/** Longest walking time in minutes; each choice starts where the previous one ends. Regenerate the hikes after changing these limits. */
 export const HIKE_DURATIONS = { short: [45, 120], medium: [120, 180], long: [180, 240] } as const;
 /** Steepest 100 m of the route, in percent. */
 export const HIKE_STEEPNESS = { gentle: 12, moderate: 20, steep: 35 } as const;
@@ -22,7 +22,9 @@ export const TRAVEL_LIMIT = { minimum: 30, maximum: 180, step: 15 } as const;
 export type HikeStop = JourneyPoint & { stationId: string };
 export type Hike = {
   id: string; name: string; winter: boolean; easy: boolean; dogs: boolean; distance: number; minutes: number; ascent: number;
-  maxSlope: number; dropMeters: number; maxElevation: number; start: HikeStop; end: HikeStop; forecastPoint: string; url: string; line: string;
+  maxSlope: number; dropMeters: number; maxElevation: number; lakeShare: number; viewpoints: number; waterfalls: number;
+  /** From 0 to 1: a long lake shore, viewpoints and waterfalls make a hike beautiful. */
+  scenery: number; start: HikeStop; end: HikeStop; forecastPoint: string; url: string; line: string;
 };
 export type HikeSettings = {
   /** Swiss calendar day, or null for the day with the best weather. */
@@ -38,7 +40,7 @@ export type HikeSettings = {
 export type HikeQuery = HikeSettings & { origins: [JourneyOrigin, JourneyOrigin] };
 /** Door to door, including the walk to or from the stop. Without legs it is close enough to walk. */
 export type HikeTravel = QuickTrip & { minutes: number; walkMinutes: number };
-export type HikeSuggestion = Pick<Hike, "id" | "name" | "winter" | "distance" | "minutes" | "ascent" | "maxSlope" | "start" | "end" | "url"> & {
+export type HikeSuggestion = Pick<Hike, "id" | "name" | "winter" | "distance" | "minutes" | "ascent" | "maxSlope" | "lakeShare" | "viewpoints" | "waterfalls" | "start" | "end" | "url"> & {
   geometry: [number, number][]; meeting: string; forecast: DailyForecast; travel: [HikeTravel | null, HikeTravel | null]; benches: RestStop[];
 };
 export type HikeResult = { query: HikeQuery; suggestions: HikeSuggestion[]; message?: UiMessage };
@@ -91,9 +93,9 @@ export function travelScore(minutes: [number | null, number | null]) {
   return Math.max(0, 1 - Math.max(first, second) / TRAVEL_LIMIT.maximum);
 }
 
-export function hikeScore(forecast: DailyForecast, travelMinutes: [number | null, number | null], benchesPerHour = 0, comfortable = true) {
+export function hikeScore(forecast: DailyForecast, travelMinutes: [number | null, number | null], scenery = 0, benchesPerHour = 0, comfortable = true) {
   // Rushing for a train spoils a short trip as much as a long one.
-  return .6 * weatherScore(forecast) + (comfortable ? .3 : .15) * travelScore(travelMinutes) + .1 * Math.min(1, benchesPerHour / 6);
+  return .5 * weatherScore(forecast) + (comfortable ? .25 : .125) * travelScore(travelMinutes) + .15 * scenery + .1 * Math.min(1, benchesPerHour / 6);
 }
 
 /** Places benches on a small drawn trail; close neighbours share one picture. */
@@ -139,6 +141,11 @@ export function tripInTime(trips: HikeTravel[], meeting: string): HikeTravel | n
     .sort((a, b) => Number(b.comfortable) - Number(a.comfortable) || Date.parse(b.departure) - Date.parse(a.departure));
   if (!trip) return null;
   return trip.legs.length ? trip : { ...trip, departure: addMinutes(meeting, -trip.minutes), arrival: meeting };
+}
+
+/** Trails from OpenStreetMap have no page at SchweizMobil. */
+export function isLocalTrail({ id }: Pick<Hike, "id">) {
+  return id.startsWith("osm-");
 }
 
 export function hikeDuration(minutes: number) {

@@ -2,12 +2,12 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { Dog, Footprints, MapPin, Mountain, User } from "lucide-react";
+import { Binoculars, Dog, Footprints, MapPin, Mountain, User } from "lucide-react";
 import { useSheetHeadingFocus } from "@/components/use-sheet-heading-focus";
 import { BenchTrail } from "@/features/hikes/components/bench-trail";
 import { TripRow } from "@/features/hikes/components/trip-row";
 import { useHikePlanner } from "@/features/hikes/components/use-hike-planner";
-import { addDays, FORECAST_DAYS, hikeDuration, HIKE_DURATIONS, HIKE_STEEPNESS, MEETING_TIMES, TRAVEL_LIMIT, type HikeDraft, type HikeQuery, type HikeSuggestion } from "@/features/hikes/model";
+import { addDays, FORECAST_DAYS, hikeDuration, HIKE_DURATIONS, HIKE_STEEPNESS, isLocalTrail, MEETING_TIMES, TRAVEL_LIMIT, type HikeDraft, type HikeQuery, type HikeSuggestion } from "@/features/hikes/model";
 import { journeyClock, swissDay } from "@/features/journey/model";
 import { TransferBuffer } from "@/features/journey/components/transfer-buffer";
 import { RouteOpening } from "@/features/routing/components/route-opening";
@@ -86,16 +86,22 @@ function HikeCard({ hike, number, weekday, query, selected, onSelect }: {
   const t = useTranslations();
   const format = useFormatter();
   const { condition, temperatureMax } = hike.forecast;
+  const sights = [
+    hike.lakeShare > 0 && t("walks.together.result.lake", { percent: hike.lakeShare }),
+    hike.viewpoints > 0 && t("walks.together.result.viewpoints", { count: hike.viewpoints }),
+    hike.waterfalls > 0 && t("walks.together.result.waterfalls", { count: hike.waterfalls }),
+  ].filter(Boolean);
   return <article className={styles.card} data-selected={selected}>
     <h3>{number}. {hike.name}</h3>
     {hike.winter && <p className={styles.kind}>{t("walks.together.result.winter")}</p>}
     <p className={styles.weather}><span aria-hidden="true"><WeatherConditionIcon condition={condition} night={false} /></span><strong>{t("walks.together.result.weather", { weekday, date: formatDate(`${hike.forecast.date}T12:00:00Z`, t, "dayMonth"), condition: t(`bench.weather.conditions.${condition === "partly-cloudy" ? "partlyCloudy" : condition}`) })}{temperatureMax !== null && `, ${t("walks.together.result.temperature", { degrees: Math.round(temperatureMax) })}`}</strong></p>
     <p>{t("walks.together.result.facts", { distance: format.number(hike.distance / 1000, { maximumFractionDigits: 1 }), duration: hikeDuration(hike.minutes), ascent: hike.ascent, slope: hike.maxSlope })}</p>
+    {sights.length > 0 && <p><Binoculars size={18} aria-hidden="true" /> {sights.join(" · ")}</p>}
     <BenchTrail benches={hike.benches} hikeMinutes={hike.minutes} />
     <p><MapPin size={18} aria-hidden="true" /> {t("walks.together.result.meeting", { time: journeyClock(hike.meeting), place: hike.start.label })}{hike.end.stationId !== hike.start.stationId && <><br />{t("walks.together.result.end", { place: hike.end.label })}</>}</p>
     <section className={styles.trips} aria-label={t("walks.together.result.trips")}><h4>{t("walks.together.result.trips")}</h4><ul>{query.origins.map((person, index) =>
       <TripRow key={[index, person.latitude, person.longitude, hike.meeting, query.bufferMinutes].join()} person={person} trip={hike.travel[index]} hike={hike} bufferMinutes={query.bufferMinutes} />)}</ul></section>
-    {selected ? hike.url && <a href={hike.url} target="_blank" rel="noreferrer">{t("walks.together.result.official")}</a>
+    {selected ? hike.url && <a href={hike.url} target="_blank" rel="noreferrer">{t(isLocalTrail(hike) ? "walks.together.result.localTrail" : "walks.together.result.official")}</a>
       : <button type="button" className={styles.show} onClick={onSelect}>{t("walks.together.result.show")}</button>}
   </article>;
 }

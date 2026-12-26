@@ -124,7 +124,7 @@
     "failed": "Proposte al momento non disponibili. Attendere un attimo e riprovare.",
     "result": {
       "title": "Le vostre escursioni",
-      "order": "Prima il tempo migliore, poi viaggi brevi per entrambi.",
+      "order": "Prima il bel tempo, poi viaggi brevi per entrambi, bei paesaggi e panchine.",
       "empty": "Nessuna escursione adatta. Provate un tempo di viaggio più lungo, un’altra durata, più pendenza, un altro orario o un altro giorno.",
       "noForecast": "Le previsioni meteo non sono raggiungibili al momento. Riprovare più tardi.",
       "noTimetable": "L’orario non risponde completamente. Alcuni viaggi quindi mancano.",
@@ -132,6 +132,9 @@
       "weather": "{weekday} {date}: {condition}",
       "temperature": "{degrees} °C",
       "facts": "{distance} km · ca. {duration} · ↑ {ascent} m · pendenza massima {slope}%",
+      "lake": "{percent}% vicino a un lago",
+      "viewpoints": "{count, plural, one {# punto panoramico} other {# punti panoramici}}",
+      "waterfalls": "{count, plural, one {# cascata} other {# cascate}}",
       "benches": "{count, plural, =0 {Qui non è registrata nessuna panchina. Portate un cuscino!} one {Una panchina vi aspetta lungo il cammino.} other {# panchine vi aspettano lungo il cammino.}}",
       "rhythm": "In media una pausa possibile ogni {minutes} minuti.",
       "meeting": "Ritrovo alle {time}: {place}",
@@ -143,6 +146,7 @@
       "back": "Ritorno: orario",
       "show": "Mostrare sulla mappa",
       "official": "Vedere il sentiero su SvizzeraMobile",
+      "localTrail": "Vedere il sentiero sulla carta escursionistica",
       "trips": "Viaggio di andata",
       "tight": "Per cambiare resta meno tempo di quanto desiderato.",
       "backFrom": "Dalle {time} da {place}, con un’ora di pausa inclusa.",
@@ -157,8 +161,8 @@
       "stand": "{place}, corsia {platform}",
       "emptyToday": "Oggi non è più possibile un’escursione adatta prima del buio. Provate una durata più breve, un tempo di viaggio più lungo o un altro giorno."
     },
-    "information": "La durata corrisponde al tempo indicato sui cartelli, senza pause. Pendenze e pendii sono calcolati da dati del terreno. Prima di partire verificate chiusure, neve e condizioni; fanno stato la segnaletica e la situazione sul posto.",
-    "source": "Sentieri: Ufficio federale delle strade, Cantoni, Fondazione SvizzeraMobile. Previsioni: MeteoSvizzera.",
+    "information": "La durata corrisponde al tempo indicato sui cartelli, senza pause; per i tratti parziali e i sentieri locali è calcolata. I sentieri che costeggiano a lungo strade importanti o autostrade sono esclusi, per quanto noto a OpenStreetMap. Pendenze e pendii sono calcolati da dati del terreno. Prima di partire verificate chiusure, neve e condizioni; fanno stato la segnaletica e la situazione sul posto.",
+    "source": "Sentieri: Ufficio federale delle strade, Cantoni, Fondazione SvizzeraMobile, collaboratori di OpenStreetMap. Previsioni: MeteoSvizzera.",
     "weekdays": {
       "sunday": "Domenica",
       "monday": "Lunedì",

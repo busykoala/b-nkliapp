@@ -124,7 +124,7 @@
     "failed": "Propositions indisponibles pour le moment. Veuillez patienter un instant et réessayer.",
     "result": {
       "title": "Vos randonnées",
-      "order": "D’abord le plus beau temps, puis des trajets courts pour les deux.",
+      "order": "D’abord le beau temps, puis des trajets courts pour les deux, de beaux paysages et des bancs.",
       "empty": "Aucune randonnée adaptée. Essayez un temps de trajet plus long, une autre durée, une pente plus forte, une autre heure ou un autre jour.",
       "noForecast": "Les prévisions météo sont indisponibles pour le moment. Veuillez réessayer plus tard.",
       "noTimetable": "L’horaire ne répond pas complètement. Certains trajets manquent donc.",
@@ -132,6 +132,9 @@
       "weather": "{weekday} {date} : {condition}",
       "temperature": "{degrees} °C",
       "facts": "{distance} km · env. {duration} · ↑ {ascent} m · pente maximale {slope} %",
+      "lake": "{percent} % près d’un lac",
+      "viewpoints": "{count, plural, one {# point de vue} other {# points de vue}}",
+      "waterfalls": "{count, plural, one {# cascade} other {# cascades}}",
       "benches": "{count, plural, =0 {Aucun banc répertorié ici. Emportez un coussin !} one {Un banc vous attend en chemin.} other {# bancs vous attendent en chemin.}}",
       "rhythm": "En moyenne une pause possible toutes les {minutes} minutes.",
       "meeting": "Rendez-vous à {time} : {place}",
@@ -143,6 +146,7 @@
       "back": "Retour : horaire",
       "show": "Montrer sur la carte",
       "official": "Voir le chemin sur SuisseMobile",
+      "localTrail": "Voir le chemin sur la carte de randonnée",
       "trips": "Trajet aller",
       "tight": "Il reste moins de temps que souhaité pour changer.",
       "backFrom": "Dès {time} depuis {place}, avec une heure de pause comprise.",
@@ -157,8 +161,8 @@
       "stand": "{place}, quai {platform}",
       "emptyToday": "Aucune randonnée adaptée n’est encore possible aujourd’hui avant la nuit. Essayez une durée plus courte, un temps de trajet plus long ou un autre jour."
     },
-    "information": "La durée correspond au temps indiqué sur les panneaux, sans pauses. Pentes et dévers sont calculés à partir de données de terrain. Vérifiez les fermetures, la neige et les conditions avant de partir ; la signalisation et la situation sur place font foi.",
-    "source": "Chemins : Office fédéral des routes, cantons, Fondation SuisseMobile. Prévisions : MétéoSuisse.",
+    "information": "La durée correspond au temps indiqué sur les panneaux, sans pauses ; pour les tronçons et les sentiers locaux, elle est calculée. Les chemins qui longent longtemps une route importante ou une autoroute sont exclus, dans la mesure où OpenStreetMap les connaît. Pentes et dévers sont calculés à partir de données de terrain. Vérifiez les fermetures, la neige et les conditions avant de partir ; la signalisation et la situation sur place font foi.",
+    "source": "Chemins : Office fédéral des routes, cantons, Fondation SuisseMobile, contributeurs d’OpenStreetMap. Prévisions : MétéoSuisse.",
     "weekdays": {
       "sunday": "Dimanche",
       "monday": "Lundi",

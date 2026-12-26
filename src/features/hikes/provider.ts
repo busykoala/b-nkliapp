@@ -61,7 +61,7 @@ function shortlist(query: HikeQuery, now: string, forecasts: Awaited<ReturnType<
     if (longest > query.maxTravelMinutes) return [];
     const timing = travelTiming(forecast.date, now, query);
     if (!endsInDaylight(hike, forecast.date, timing.arriveBy ? timing.time : addMinutes(timing.time, longest))) return [];
-    return [{ hike, forecast, estimates, timing, score: hikeScore(forecast, estimates) }];
+    return [{ hike, forecast, estimates, timing, score: hikeScore(forecast, estimates, hike.scenery) }];
   }).sort((a, b) => b.score - a.score);
   const chosen: Candidate[] = [];
   for (const candidate of candidates) {
@@ -84,8 +84,8 @@ function benchesAlong(hike: Hike, geometry: [number, number][]): RestStop[] {
   });
 }
 
-function publicFacts({ id, name, winter, distance, minutes, ascent, maxSlope, start, end, url }: Hike) {
-  return { id, name, winter, distance, minutes, ascent, maxSlope, start, end, url };
+function publicFacts({ id, name, winter, distance, minutes, ascent, maxSlope, lakeShare, viewpoints, waterfalls, start, end, url }: Hike) {
+  return { id, name, winter, distance, minutes, ascent, maxSlope, lakeShare, viewpoints, waterfalls, start, end, url };
 }
 
 export async function discoverHikes(input: HikeQuery): Promise<HikeResult> {
@@ -136,7 +136,7 @@ export async function discoverHikes(input: HikeQuery): Promise<HikeResult> {
     const geometry = hikeGeometry(hike.line);
     const benches = benchesAlong(hike, geometry);
     const suggestion: HikeSuggestion = { ...publicFacts(hike), geometry, meeting, forecast, travel: [first ?? null, second ?? null], benches };
-    return [{ suggestion, score: hikeScore(forecast, [first?.minutes ?? null, second?.minutes ?? null], benches.length / (hike.minutes / 60), [first, second].every((trip) => trip?.comfortable !== false)) }];
+    return [{ suggestion, score: hikeScore(forecast, [first?.minutes ?? null, second?.minutes ?? null], hike.scenery, benches.length / (hike.minutes / 60), [first, second].every((trip) => trip?.comfortable !== false)) }];
   };
   let ranked = (await Promise.all(candidates.slice(0, SUGGESTIONS).map(evaluate))).flat();
   if (ranked.length < SUGGESTIONS) ranked = [...ranked, ...(await Promise.all(candidates.slice(SUGGESTIONS).map(evaluate))).flat()];

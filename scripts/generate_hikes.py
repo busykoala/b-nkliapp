@@ -1,10 +1,10 @@
-"""Generate the signposted hikes offered to two people who meet.
+"""Generate the scenic, signposted hikes offered to two people who meet.
 
-Combines the official Wanderland and winter trail routes with swissALTI3D terrain,
-public transport stops, MeteoSwiss forecast points
-and OpenStreetMap dog restrictions. Run it when ASTRA publishes
-a new edition,
-with an empty cache directory:
+Combines the official Wanderland and winter trail routes and named OpenStreetMap
+trails with swissALTI3D terrain, public transport stops, MeteoSwiss forecast points
+and OpenStreetMap roads, sights and dog restrictions. Long stages are divided at
+stops on the way. Run it when ASTRA publishes a new edition, with an empty cache
+directory:
 
     uv run python scripts/generate_hikes.py --cache-dir /path/outside/the/repository
 """
@@ -14,12 +14,14 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import csv
+import functools
 import json
 import math
+import re
 import sqlite3
 import sys
 import urllib.parse
-import urllib.request
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -28,8 +30,8 @@ import rasterio
 from pyproj import Transformer
 from scipy.spatial import cKDTree
 from shapely import STRtree, wkb
-from shapely.geometry import LineString, MultiLineString, Polygon
-from shapely.ops import linemerge, polygonize, unary_union
+from shapely.geometry import LineString, MultiLineString
+from shapely.ops import linemerge, substring
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "worker"))
@@ -38,6 +40,9 @@ from benchly.context.sources import download_file  # noqa: E402
 from benchly.panorama.terrain_download import TerrainAsset, _download_asset, _fetch_page, newest_assets  # noqa: E402
 from benchly.settings import PROVIDERS  # noqa: E402
 from generate_dialect_geography import gpkg_wkb  # noqa: E402
+from hike_surroundings import (  # noqa: E402
+    IN_SWITZERLAND, ROADS_QUERY, SCENERY_QUERY, SETTLEMENTS_QUERY, DogObstacles, Sights, Surroundings, load_overpass, member_lines,
+)
 
 OUTPUT = ROOT / "src/features/hikes/hikes.generated.json"
 GEODATA = "https://data.geo.admin.ch"
@@ -45,12 +50,8 @@ WANDERLAND_URL = f"{GEODATA}/ch.astra.wanderland/wanderland/wanderland_2056.gpkg
 WINTER_URL = f"{GEODATA}/ch.astra.winterwanderwege/winterwanderwege/winterwanderwege_2056.gpkg"
 FORECAST_POINTS_URL = f"{GEODATA}/ch.meteoschweiz.ogd-local-forecasting/ogd-local-forecasting_meta_point.csv"
 
-OVERPASS_URL = "https://overpass-api.de/api/interpreter"
 # Dog bans and ground that is hard on paws. The national park bans dogs without carrying the tag.
-DOG_OBSTACLES_QUERY = """
-[out:json][timeout:170];
-area["ISO3166-1"~"^(CH|LI)$"][admin_level=2]->.c;
-(
+DOG_OBSTACLES_QUERY = IN_SWITZERLAND + """(
   way(area.c)[highway][dog=no];
   way(area.c)[highway~"^(path|footway|track|steps|via_ferrata)$"][surface~"^(rock|bare_rock|scree|metal_grid|grating)$"];
   way(area.c)[highway][ladder=yes];
@@ -62,17 +63,45 @@ area["ISO3166-1"~"^(CH|LI)$"][admin_level=2]->.c;
 );
 out geom;
 """
+# National and regional routes are the official ones; winter and snowshoe trails come from the official winter data.
+TRAILS_QUERY = IN_SWITZERLAND + """
+relation(area.c)[type=route][route~"^(hiking|foot)$"][name][network!~"^(iwn|nwn|rwn)$"]->.trails;
+.trails out geom;
+way(r.trails)[highway];
+out tags;
+"""
+UNFINISHED_OR_WINTER_TRAIL = re.compile(r"fixme|\?|winter|schnee|snow|schlitt|raquette|neige|hiver|invern|neve|ciaspol|racchett", re.IGNORECASE)
+# Links between two signposts, such as "Wilen - Rüti", are not trails of their own.
+SIGNPOST_LINK = re.compile(r"\s[-–>]+\s")
 
 MINIMUM_MINUTES, MAXIMUM_MINUTES = 45, 240
 MAXIMUM_STOP_DISTANCE = 600
-# Paths within this reach count as the same path; short overlaps are only crossings.
-PATH_REACH_METERS, CROSSING_METERS = 8, 25
+# Even a steep trail of this length is over before the shortest hike.
+MINIMUM_TRAIL_METERS = 1000
 # Faster than this, the published time leaves out part of the line, such as a boat trip.
 MAXIMUM_SPEED_KMH = 6.5
+# Median of the signposted times compared with DIN 33466 on the Wanderland stages.
+SIGNPOST_PACE = .82
 SAMPLE_METERS = 10
 SLOPE_WINDOW_METERS = 100
 # A fall of 16 m within 20 m beside the path is steeper than about 39 degrees.
 DROP_REACH_METERS, DROP_HEIGHT_METERS = 20, 16
+
+# Longest shares and stretches a pleasant hike spends beside a road or near a motorway.
+MAXIMUM_ROAD_SHARE, MAXIMUM_ROAD_METERS, MAXIMUM_MOTORWAY_SHARE = .1, 500, .05
+# Village lanes are fine and lake promenades are lovely, but a hike is not a walk through town.
+MAXIMUM_TOWN_SHARE = 1 / 3
+# A shorter stretch near a lake is only a glimpse of it.
+MINIMUM_LAKE_SHARE = .15
+# People leave a longer route only where the stop is close to the path.
+SECTION_STOP_DISTANCE = 300
+# The steepest choice in the planner; steeper hikes would never be offered.
+MAXIMUM_SLOPE = 35
+# Sections most people can walk come before steeper ones.
+COMFORTABLE_SLOPE = 20
+# Hikes compete for the same path only with hikes of similar length, as in the planner.
+DURATION_LIMITS = (120, 180, MAXIMUM_MINUTES)
+NEW_GROUND_SHARE, GROUND_CELL_METERS = .6, 100
 
 
 @dataclass
@@ -80,13 +109,21 @@ class Route:
     id: str
     name: str | None
     line: LineString
-    minutes: int
+    # Published times there and back, unknown for OpenStreetMap trails.
+    minutes: tuple[int, int] | None
     ascent: int
     descent: int
     start_name: str
     easy: bool
     winter: bool
     url: str
+    # The signposted route a stage belongs to.
+    signposted_as: str = ""
+
+    @property
+    def divisible(self) -> bool:
+        """Winter trails and local trails are only offered whole."""
+        return self.minutes is not None and not self.winter
 
 
 @dataclass(frozen=True)
@@ -112,24 +149,30 @@ def geometry(blob: bytes) -> LineString | None:
     return merged if isinstance(merged, LineString) else None
 
 
+def moved_by_vehicle(database: sqlite3.Connection) -> STRtree:
+    return STRtree([wkb.loads(gpkg_wkb(blob)) for (blob,) in database.execute("SELECT geom FROM Weg WHERE coalesce(VerkehrM, '') <> ''")])
+
+
 def summer_routes(path: Path) -> list[Route]:
-    rows = sqlite3.connect(path).execute("""
-        SELECT e.geom, e.NrR, e.NrEtappe, r.NameR, e.NameS, e.NameZ, e.ZeitStZiE * 60, e.HoeheAufE, e.HoeheAbE,
+    database = sqlite3.connect(path)
+    vehicles = moved_by_vehicle(database)
+    rows = database.execute("""
+        SELECT e.geom, e.NrR, e.NrEtappe, r.NameR, e.NameS, e.NameZ, e.ZeitStZiE * 60, e.ZeitZiStE * 60, e.HoeheAufE, e.HoeheAbE,
                e.TechnikE, r.Typ_TR, (SELECT count(*) FROM Etappe s WHERE s.NrR = e.NrR)
         FROM Etappe e JOIN (SELECT NrR, min(NameR) NameR, min(Typ_TR) Typ_TR FROM Route GROUP BY NrR) r ON r.NrR = e.NrR
-        WHERE e.ZeitStZiE * 60 BETWEEN ? AND ? ORDER BY e.NrR, e.NrEtappe
-    """, (MINIMUM_MINUTES, MAXIMUM_MINUTES))
+        WHERE e.ZeitStZiE * 60 >= ? ORDER BY e.NrR, e.NrEtappe
+    """, (MINIMUM_MINUTES,))
     routes = []
-    for blob, number, stage, route_name, start, end, minutes, ascent, descent, technique, kind, stages in rows:
+    for blob, number, stage, route_name, start, end, minutes, minutes_back, ascent, descent, technique, kind, stages in rows:
         line = geometry(blob)
-        if line is None or technique == "difficult":
+        if line is None or technique == "difficult" or len(vehicles.query(line, "dwithin", 1)):
             continue
         routes.append(Route(
             id=f"wanderland-{number}-{stage}", name=route_name if stages == 1 else f"{start} – {end}", line=line,
-            minutes=round(minutes), ascent=ascent or 0, descent=descent or 0, start_name=start or "",
+            minutes=(round(minutes), round(minutes_back)), ascent=ascent or 0, descent=descent or 0, start_name=start or "",
             # The difficulty of barrier-free routes rates wheelchairs, not mountain paths.
             easy=technique == "easy" or kind == "handicap", winter=False,
-            url=f"https://schweizmobil.ch/de/wanderland/route-{int(number)}",
+            url=f"https://schweizmobil.ch/de/wanderland/route-{int(number)}", signposted_as=route_name or "",
         ))
     return routes
 
@@ -144,27 +187,55 @@ def winter_routes(path: Path) -> list[Route]:
         line = geometry(blob)
         if line is None:
             continue
-        routes.append(Route(id=f"winter-{identifier}", name=name, line=line, minutes=round(minutes), ascent=ascent or 0,
+        routes.append(Route(id=f"winter-{identifier}", name=name, line=line, minutes=(round(minutes), round(minutes)), ascent=ascent or 0,
                             descent=descent or 0, start_name=start or "", easy=True, winter=True, url=url or ""))
+    return routes
+
+
+def path_difficulty(ways: Iterable[dict[str, str]]) -> str:
+    """Easy only when every narrow path is known to be a plain hiking path."""
+    scales = [way.get("sac_scale") if way["highway"] == "path" else way.get("sac_scale", "hiking") for way in ways]
+    if any(scale and scale not in {"strolling", "hiking", "mountain_hiking"} for scale in scales):
+        return "difficult"
+    return "easy" if scales and all(scale in {"strolling", "hiking"} for scale in scales) else "medium"
+
+
+def local_trails(elements: list[dict]) -> list[Route]:
+    ways = {element["id"]: element["tags"] for element in elements if element["type"] == "way"}
+    routes = []
+    for relation in elements:
+        if relation["type"] != "relation":
+            continue
+        name = relation["tags"]["name"].strip()
+        if UNFINISHED_OR_WINTER_TRAIL.search(name) or SIGNPOST_LINK.search(name):
+            continue
+        lines = member_lines(relation, {"", "main", "forward", "backward"})
+        line = linemerge(lines)
+        difficulty = path_difficulty(ways[member["ref"]] for member in relation["members"] if member["type"] == "way" and member["ref"] in ways)
+        if not isinstance(line, LineString) or difficulty == "difficult":
+            continue
+        routes.append(Route(id=f"osm-{relation['id']}", name=name, line=line, minutes=None, ascent=0, descent=0, start_name="",
+                            easy=difficulty == "easy", winter=False, url=f"https://hiking.waymarkedtrails.org/#route?id={relation['id']}"))
     return routes
 
 
 class Terrain:
     def __init__(self, tiles: dict[tuple[int, int], Path]):
         self._tiles = tiles
-        self._cache: dict[tuple[int, int], tuple[np.ndarray, rasterio.Affine, float | None]] = {}
+        # One route touches few tiles; all of them together do not fit in memory.
+        self._read = functools.lru_cache(maxsize=256)(self._read_tile)
+
+    def _read_tile(self, cell: tuple[int, int]) -> tuple[np.ndarray, rasterio.Affine, float | None]:
+        with rasterio.open(self._tiles[cell]) as source:
+            return source.read(1), ~source.transform, source.nodata
 
     def heights(self, points: np.ndarray) -> np.ndarray:
         result = np.full(len(points), np.nan)
         cells = np.floor(points / 1000).astype(int)
         for cell in {tuple(cell) for cell in cells.tolist()}:
-            tile = self._tiles.get(cell)
-            if tile is None:
+            if cell not in self._tiles:
                 continue
-            if cell not in self._cache:
-                with rasterio.open(tile) as source:
-                    self._cache[cell] = source.read(1), ~source.transform, source.nodata
-            values, inverse, nodata = self._cache[cell]
+            values, inverse, nodata = self._read(cell)
             selected = np.flatnonzero((cells == cell).all(axis=1))
             columns, rows = inverse * (points[selected, 0], points[selected, 1])
             sampled = values[np.clip(rows.astype(int), 0, values.shape[0] - 1),
@@ -195,11 +266,13 @@ def required_cells(routes: list[Route]) -> set[tuple[int, int]]:
     return cells
 
 
+def cached_tiles(folder: Path) -> dict[tuple[int, int], Path]:
+    names = ((re.search(r"_(\d+)-(\d+)_2_2056_5728\.tif$", path.name), path) for path in folder.iterdir())
+    return {(int(match[1]), int(match[2])): path for match, path in names if match}
+
+
 def download_tile(cell: tuple[int, int], cache: Path) -> tuple[tuple[int, int], Path] | None:
     """Look up single cells: the routes need far fewer tiles than the national collection holds."""
-    cached = next((cache / "terrain").glob(f"*_{cell[0]}-{cell[1]}_2_2056_5728.tif"), None)
-    if cached:
-        return cell, cached
     longitude, latitude = Transformer.from_crs(2056, 4326, always_xy=True).transform(cell[0] * 1000 + 500, cell[1] * 1000 + 500)
     endpoint = str(PROVIDERS.swisstopoRasterItemsTemplate).format(collection=PROVIDERS.swissAltiCollection)
     bounds = f"{longitude:.5f},{latitude:.5f},{longitude + .0001:.5f},{latitude + .0001:.5f}"
@@ -208,24 +281,73 @@ def download_tile(cell: tuple[int, int], cache: Path) -> tuple[tuple[int, int], 
     return (cell, _download_asset(selected[cell], cache / "terrain")[1]) if cell in selected else None
 
 
-def terrain_facts(line: LineString, terrain: Terrain) -> dict[str, object] | None:
+@dataclass(frozen=True)
+class Profile:
+    """A route measured every ten metres."""
+
+    points: np.ndarray
+    heights: np.ndarray
+    lowest_beside: np.ndarray
+    sights: Sights
+
+
+def measure(line: LineString, terrain: Terrain, surroundings: Surroundings) -> Profile:
     points = sample_line(line)
-    heights = terrain.heights(points)
-    # Missing terrain must never look like a flat or safe path.
-    if len(points) <= SLOPE_WINDOW_METERS // SAMPLE_METERS or np.isnan(heights).any():
-        return None
-    window = SLOPE_WINDOW_METERS // SAMPLE_METERS
-    slopes = np.abs(heights[window:] - heights[:-window]) / SLOPE_WINDOW_METERS * 100
     left, right = (terrain.heights(side) for side in side_points(points))
-    if np.isnan(left).any() or np.isnan(right).any():
+    return Profile(points, terrain.heights(points), np.minimum(left, right), surroundings.along(points))
+
+
+def terrain_facts(profile: Profile, part: slice) -> dict[str, int] | None:
+    heights, beside = profile.heights[part], profile.lowest_beside[part]
+    window = SLOPE_WINDOW_METERS // SAMPLE_METERS
+    # Missing terrain must never look like a flat or safe path.
+    if len(heights) <= window or np.isnan(heights).any() or np.isnan(beside).any():
         return None
-    drops = heights - np.minimum(left, right) >= DROP_HEIGHT_METERS
+    slopes = np.abs(heights[window:] - heights[:-window]) / SLOPE_WINDOW_METERS * 100
     return {
         "maxSlope": math.ceil(slopes.max()),
-        "dropMeters": int(drops.sum()) * SAMPLE_METERS,
+        "dropMeters": int((heights - beside >= DROP_HEIGHT_METERS).sum()) * SAMPLE_METERS,
         "maxElevation": round(heights.max()),
-        "meanElevation": float(heights.mean()),
-        "climb": float(heights[-1] - heights[0]),
+    }
+
+
+def climbs(heights: np.ndarray) -> tuple[float, float]:
+    """Metres up and down, without the ripples between neighbouring samples."""
+    steps = np.diff(np.append(heights[:-1:5], heights[-1]))
+    return float(steps[steps > 0].sum()), float(-steps[steps < 0].sum())
+
+
+def standard_minutes(meters: float, up: float, down: float) -> float:
+    """Walking time after DIN 33466."""
+    across, vertical = meters / 4000 * 60, up / 300 * 60 + down / 500 * 60
+    return max(across, vertical) + min(across, vertical) / 2
+
+
+def longest_run(flags: np.ndarray) -> int:
+    edges = np.flatnonzero(np.diff(np.concatenate(([0], flags.astype(int), [0]))))
+    return int((edges[1::2] - edges[::2]).max(initial=0))
+
+
+def is_pleasant(sights: Sights, part: slice) -> bool:
+    road = sights.road[part]
+    return bool(road.mean() <= MAXIMUM_ROAD_SHARE and longest_run(road) * SAMPLE_METERS < MAXIMUM_ROAD_METERS
+                and sights.motorway[part].mean() <= MAXIMUM_MOTORWAY_SHARE
+                and (sights.settlement[part] & ~sights.lake[part]).mean() <= MAXIMUM_TOWN_SHARE)
+
+
+def scenery_facts(sights: Sights, part: slice) -> dict[str, float]:
+    def seen(pairs: np.ndarray) -> int:
+        return len(np.unique(pairs[1][(pairs[0] >= part.start) & (pairs[0] < part.stop)]))
+
+    share, viewpoints, waterfalls = float(sights.lake[part].mean()), seen(sights.viewpoints), seen(sights.waterfalls)
+    lake = min(1, share * 2) if share >= MINIMUM_LAKE_SHARE else 0
+    outlook = min(1, (viewpoints + waterfalls) / 3)
+    return {
+        "lakeShare": round(share * 100) if lake else 0,
+        "viewpoints": viewpoints,
+        "waterfalls": waterfalls,
+        # Either a long shore or several sights make a hike beautiful.
+        "scenery": round(1 - (1 - lake) * (1 - outlook), 2),
     }
 
 
@@ -247,6 +369,28 @@ def load_stops(path: Path) -> list[Stop]:
 def nearest_stop(point: tuple[float, ...], stops: list[Stop], tree: cKDTree) -> Stop | None:
     distance, index = tree.query(point, distance_upper_bound=MAXIMUM_STOP_DISTANCE)
     return stops[int(index)] if math.isfinite(distance) else None
+
+
+def end_stops(line: LineString, stops: list[Stop], tree: cKDTree) -> tuple[Stop, Stop] | None:
+    first, last = (nearest_stop(line.coords[index][:2], stops, tree) for index in (0, -1))
+    return (first, last) if first and last else None
+
+
+def passed_stops(points: np.ndarray, stops: list[Stop], tree: cKDTree) -> list[tuple[int, Stop]]:
+    """The closest sample to every stop along the way, in walking order."""
+    distances, indices = tree.query(points, distance_upper_bound=SECTION_STOP_DISTANCE)
+    changes = np.flatnonzero(np.diff(indices)) + 1
+    return [(start + int(np.argmin(distances[start:end])), stops[int(indices[start])])
+            for start, end in zip([0, *changes.tolist()], [*changes.tolist(), len(points)]) if math.isfinite(distances[start])]
+
+
+def start_loop_at_stop(line: LineString, tree: cKDTree) -> LineString:
+    """A round trip is drawn from any point, but people begin it where they arrive."""
+    if not line.is_closed:
+        return line
+    coordinates = list(line.coords)[:-1]
+    nearest = int(np.argmin(tree.query([point[:2] for point in coordinates])[0]))
+    return LineString([*coordinates[nearest:], *coordinates[:nearest + 1]])
 
 
 def runs_backwards(route: Route, climb: float, start: Stop, end: Stop) -> bool:
@@ -276,80 +420,133 @@ def forecast_point(line: LineString, elevation: float, points: list[tuple[str, f
     return min(points, key=lambda p: math.hypot(p[1] - middle.x, p[2] - middle.y) / 1000 + abs(p[3] - elevation) / 100)[0]
 
 
-class DogObstacles:
-    """OpenStreetMap paths and areas that rule out a walk with a dog. Missing tags stay unknown."""
-
-    def __init__(self, path: Path):
-        to_lv95 = Transformer.from_crs(4326, 2056, always_xy=True)
-
-        def line(points: list[dict[str, float]]) -> LineString:
-            return LineString([to_lv95.transform(point["lon"], point["lat"]) for point in points])
-
-        paths, areas = [], []
-        response = json.loads(path.read_text())
-        # Overpass reports an aborted query as a remark beside the elements it had found.
-        if "remark" in response:
-            raise RuntimeError(f"incomplete OpenStreetMap response for dogs: {response['remark']}")
-        for element in response["elements"]:
-            if element["type"] == "relation":
-                rings = [line(member["geometry"]) for member in element["members"] if member["type"] == "way" and member["role"] in {"outer", ""}]
-                areas.extend(polygonize(unary_union(rings)))
-            elif "highway" in element["tags"]:
-                paths.append(line(element["geometry"]))
-            elif len(element["geometry"]) >= 4 and element["geometry"][0] == element["geometry"][-1]:
-                areas.append(Polygon(line(element["geometry"])))
-        if not paths or not areas:
-            raise RuntimeError("incomplete OpenStreetMap response for dogs")
-        self._paths, self._areas = STRtree(paths), STRtree(areas)
-
-    def affect(self, route: LineString) -> bool:
-        reach = route.buffer(PATH_REACH_METERS)
-        return (
-            any(self._paths.geometries[index].intersection(reach).length >= CROSSING_METERS for index in self._paths.query(reach, "intersects"))
-            or any(self._areas.geometries[index].buffer(0).intersection(route).length >= CROSSING_METERS for index in self._areas.query(route, "intersects"))
-        )
-
-
-def download_dog_obstacles(target: Path) -> Path:
-    if not target.exists():
-        body = urllib.parse.urlencode({"data": DOG_OBSTACLES_QUERY}).encode()
-        request = urllib.request.Request(OVERPASS_URL, body, {"User-Agent": "Benchly (hiking routes)"})
-        with urllib.request.urlopen(request, timeout=240) as response:
-            target.write_bytes(response.read())
-    return target
-
-
 def stop_output(stop: Stop) -> dict[str, object]:
     return {"stationId": stop.id, "label": stop.name, "latitude": round(stop.latitude, 5), "longitude": round(stop.longitude, 5)}
 
 
-def build(route: Route, terrain: Terrain, stops: list[Stop], tree: cKDTree, points, dogs: DogObstacles, to_wgs84: Transformer) -> dict[str, object] | None:
-    first, last = (nearest_stop(route.line.coords[index][:2], stops, tree) for index in (0, -1))
-    facts = terrain_facts(route.line, terrain)
-    speed = route.line.length / 1000 / (route.minutes / 60)
-    if first is None or last is None or facts is None or speed > MAXIMUM_SPEED_KMH:
+@dataclass(frozen=True)
+class Hike:
+    """A whole route, or a part of it between two stops."""
+
+    route: Route
+    id: str
+    name: str
+    line: LineString
+    start: Stop
+    end: Stop
+    minutes: int
+    ascent: int
+    mean_elevation: float
+    terrain: dict[str, int]
+    scenery: dict[str, float]
+
+    @property
+    def comfort_and_beauty(self) -> tuple[bool, float]:
+        return self.terrain["maxSlope"] <= COMFORTABLE_SLOPE, self.scenery["scenery"]
+
+
+def fastest_minutes(meters: float) -> float:
+    return meters / 1000 / MAXIMUM_SPEED_KMH * 60
+
+
+def suitable(meters: float, minutes: int, terrain: dict[str, int] | None) -> bool:
+    return (max(MINIMUM_MINUTES, fastest_minutes(meters)) <= minutes <= MAXIMUM_MINUTES
+            and terrain is not None and terrain["maxSlope"] <= MAXIMUM_SLOPE)
+
+
+def whole_hike(route: Route, profile: Profile, stops: list[Stop], tree: cKDTree) -> Hike | None:
+    ends = end_stops(route.line, stops, tree)
+    whole = slice(0, len(profile.points))
+    facts = terrain_facts(profile, whole)
+    if ends is None or facts is None or not is_pleasant(profile.sights, whole):
         return None
-    line = route.line
-    if runs_backwards(route, facts["climb"], first, last):
-        line, first, last = LineString(list(line.coords)[::-1]), last, first
-    coordinates = (to_wgs84.transform(x, y) for x, y, *_ in line.simplify(8).coords)
+    up, down = climbs(profile.heights)
+    minutes = route.minutes[0] if route.minutes else round(SIGNPOST_PACE * standard_minutes(route.line.length, up, down))
+    if not suitable(route.line.length, minutes, facts):
+        return None
+    line, (first, last) = route.line, ends
+    ascent = route.ascent if route.minutes else round(up)
+    if runs_backwards(route, float(profile.heights[-1] - profile.heights[0]), first, last):
+        line, first, last = line.reverse(), last, first
+    name = route.name or (first.name if first == last else f"{first.name} – {last.name}")
+    return Hike(route, route.id, name, line, first, last, minutes, ascent, float(profile.heights.mean()), facts, scenery_facts(profile.sights, whole))
+
+
+def sections(route: Route, profile: Profile, stops: list[Stop], tree: cKDTree) -> list[Hike]:
+    """Every pleasant part of a published stage between two stops, walked in the easier direction."""
+    if not route.divisible or np.isnan(profile.heights).any():
+        return []
+    up, down = climbs(profile.heights)
+    length = route.line.length
+    # The published time knows the path better than the formula does.
+    pace = sum(route.minutes) / (standard_minutes(length, up, down) + standard_minutes(length, down, up))
+    passed = passed_stops(profile.points, stops, tree)
+    result = []
+    for position, (begin, first) in enumerate(passed):
+        for finish, last in passed[position + 1:]:
+            part = slice(begin, finish + 1)
+            meters = (finish - begin) * SAMPLE_METERS
+            if fastest_minutes(meters) > MAXIMUM_MINUTES:
+                break
+            if first == last or not is_pleasant(profile.sights, part):
+                continue
+            up, down = climbs(profile.heights[part])
+            backwards = up > down
+            minutes = round(pace * standard_minutes(meters, *sorted((up, down))))
+            facts = terrain_facts(profile, part)
+            if not suitable(meters, minutes, facts):
+                continue
+            line = substring(route.line, begin * SAMPLE_METERS, finish * SAMPLE_METERS)
+            start, end = (last, first) if backwards else (first, last)
+            result.append(Hike(route, f"{route.id}-{begin}-{finish}", f"{start.name} – {end.name}" + (f" ({route.signposted_as})" if route.signposted_as else ""),
+                               line.reverse() if backwards else line, start, end, minutes, round(min(up, down)),
+                               float(profile.heights[part].mean()), facts, scenery_facts(profile.sights, part)))
+    return result
+
+
+class Ground:
+    """Remembers which paths the chosen hikes cover, so that further ones lead elsewhere."""
+
+    def __init__(self) -> None:
+        self._covered: dict[int, set[tuple[int, int]]] = {limit: set() for limit in DURATION_LIMITS}
+
+    def add(self, hike: Hike, minimum_new_share: float = 0) -> bool:
+        covered = self._covered[next(limit for limit in DURATION_LIMITS if hike.minutes <= limit)]
+        cells = set(map(tuple, np.floor(sample_line(hike.line) / GROUND_CELL_METERS).astype(int).tolist()))
+        if len(cells - covered) < minimum_new_share * len(cells):
+            return False
+        covered |= cells
+        return True
+
+
+def choose(whole: list[Hike], further: list[Hike]) -> list[Hike]:
+    """Keep every published hike and add the most beautiful others that have a sight and lead elsewhere."""
+    scenic = [hike for hike in further if hike.scenery["scenery"]]
+    ground = Ground()
+    for hike in whole:
+        if not hike.route.winter:
+            ground.add(hike)
+    return whole + [hike for hike in sorted(scenic, key=lambda hike: hike.comfort_and_beauty, reverse=True) if ground.add(hike, NEW_GROUND_SHARE)]
+
+
+def output(hike: Hike, points, dogs: DogObstacles, to_wgs84: Transformer) -> dict[str, object]:
+    coordinates = (to_wgs84.transform(x, y) for x, y, *_ in hike.line.simplify(8).coords)
     return {
-        "id": route.id,
-        "name": route.name or (first.name if first == last else f"{first.name} – {last.name}"),
-        "winter": route.winter,
-        "easy": route.easy,
+        "id": hike.id,
+        "name": hike.name,
+        "winter": hike.route.winter,
+        "easy": hike.route.easy,
         # Marked mountain paths lead over rocks and high steps.
-        "dogs": route.easy and not dogs.affect(line),
-        "distance": round(line.length),
-        "minutes": route.minutes,
-        "ascent": route.ascent,
-        "maxSlope": facts["maxSlope"],
-        "dropMeters": facts["dropMeters"],
-        "maxElevation": facts["maxElevation"],
-        "start": stop_output(first),
-        "end": stop_output(last),
-        "forecastPoint": forecast_point(line, facts["meanElevation"], points),
-        "url": route.url,
+        "dogs": hike.route.easy and not dogs.affect(hike.line),
+        "distance": round(hike.line.length),
+        "minutes": hike.minutes,
+        "ascent": hike.ascent,
+        **hike.terrain,
+        **hike.scenery,
+        "start": stop_output(hike.start),
+        "end": stop_output(hike.end),
+        "forecastPoint": forecast_point(hike.line, hike.mean_elevation, points),
+        "url": hike.route.url,
         # One string keeps type checking of this large file cheap.
         "line": " ".join(f"{longitude:.5f},{latitude:.5f}" for longitude, latitude in coordinates),
     }
@@ -365,22 +562,37 @@ def main() -> None:
 
     stops = load_stops(args.transit_database)
     tree = cKDTree([(stop.easting, stop.northing) for stop in stops])
-    published = summer_routes(download(WANDERLAND_URL, cache / "wanderland.gpkg")) + winter_routes(download(WINTER_URL, cache / "winter.gpkg"))
-    routes = [route for route in published if all(nearest_stop(route.line.coords[index][:2], stops, tree) for index in (0, -1))]
+    official = summer_routes(download(WANDERLAND_URL, cache / "wanderland.gpkg")) + winter_routes(download(WINTER_URL, cache / "winter.gpkg"))
+    trails = [trail for trail in local_trails(load_overpass(TRAILS_QUERY, cache / "trails.json"))
+              if trail.line.length >= MINIMUM_TRAIL_METERS and fastest_minutes(trail.line.length) <= MAXIMUM_MINUTES]
+    for trail in trails:
+        trail.line = start_loop_at_stop(trail.line, tree)
+    routes = [route for route in official + trails if route.divisible or end_stops(route.line, stops, tree)]
     cells = required_cells(routes)
-    print(f"{len(published)} routes, {len(routes)} with stops at both ends, {len(cells)} terrain tiles", flush=True)
+    print(f"{len(routes)} reachable routes, {len(cells)} terrain tiles", flush=True)
 
     (cache / "terrain").mkdir(exist_ok=True)
-    with concurrent.futures.ThreadPoolExecutor(16) as pool:
-        tiles = dict(filter(None, pool.map(lambda cell: download_tile(cell, cache), sorted(cells))))
+    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        tiles = cached_tiles(cache / "terrain")
+        tiles.update(filter(None, pool.map(lambda cell: download_tile(cell, cache), sorted(cells - tiles.keys()))))
 
     points = load_forecast_points(download(FORECAST_POINTS_URL, cache / "forecast-points.csv"))
-    dogs = DogObstacles(download_dog_obstacles(cache / "dog-obstacles.json"))
-    to_wgs84 = Transformer.from_crs(2056, 4326, always_xy=True)
+    dogs = DogObstacles(load_overpass(DOG_OBSTACLES_QUERY, cache / "dog-obstacles.json"))
+    surroundings = Surroundings(
+        load_overpass(ROADS_QUERY, cache / "roads.json"), load_overpass(SCENERY_QUERY, cache / "scenery.json"),
+        load_overpass(SETTLEMENTS_QUERY, cache / "settlements.json"))
     terrain = Terrain(tiles)
-    hikes = [hike for route in routes if (hike := build(route, terrain, stops, tree, points, dogs, to_wgs84))]
-    if len(hikes) < 300:
-        raise RuntimeError(f"expected at least 300 hikes, generated {len(hikes)}")
+    published, further = [], []
+    for route in routes:
+        profile = measure(route.line, terrain, surroundings)
+        hike = whole_hike(route, profile, stops, tree)
+        if hike:
+            (published if route.minutes else further).append(hike)
+        further.extend(sections(route, profile, stops, tree))
+    to_wgs84 = Transformer.from_crs(2056, 4326, always_xy=True)
+    hikes = [output(hike, points, dogs, to_wgs84) for hike in choose(published, further)]
+    if len(hikes) < 800:
+        raise RuntimeError(f"expected at least 800 hikes, generated {len(hikes)}")
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text("[\n" + ",\n".join(json.dumps(hike, ensure_ascii=False, separators=(",", ":")) for hike in hikes) + "\n]\n")
     print(f"wrote {len(hikes)} hikes to {OUTPUT.relative_to(ROOT)}")

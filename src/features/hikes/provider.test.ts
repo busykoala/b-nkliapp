@@ -8,7 +8,7 @@ vi.mock("@/features/walks/provider", () => ({ benchesWithin: () => [] }));
 vi.mock("@/features/journey/provider", () => ({ quickTrips, nearestStation: async (point: unknown) => point }));
 vi.mock("./hikes.generated.json", () => {
   const luzern = { stationId: "8505000", label: "Luzern", latitude: 47.0502, longitude: 8.3102 };
-  return { default: [{ id: "lake", name: "Seeweg", winter: false, easy: true, dogs: true, distance: 3500, minutes: 50, ascent: 10, maxSlope: 3, dropMeters: 0, maxElevation: 440, start: luzern, end: luzern, forecastPoint: "1;1", url: "", line: "8.31,47.05 8.33,47.05" }] };
+  return { default: [{ id: "lake", name: "Seeweg", winter: false, easy: true, dogs: true, distance: 3500, minutes: 50, ascent: 10, maxSlope: 3, dropMeters: 0, maxElevation: 440, lakeShare: 100, viewpoints: 0, waterfalls: 0, scenery: 1, start: luzern, end: luzern, forecastPoint: "1;1", url: "", line: "8.31,47.05 8.33,47.05" }] };
 });
 import { discoverHikes } from "./provider";
 
