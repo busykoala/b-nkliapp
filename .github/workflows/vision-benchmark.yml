@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           benchmark_job="benchly-vision-benchmark-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          benchmark_args='["benchmark-vision","--database","/data/benchly.sqlite","--dataset","/worker/evaluation/benchly-100.jsonl","--models","benchly-vision","general","--requests-per-second","0.25","--report-only"]'
+          benchmark_args='["benchmark-vision","--database","/data/benchly.sqlite","--dataset","/worker/evaluation/benchly-100.jsonl","--models","vision","general","--requests-per-second","0.25","--report-only"]'
           kubectl --namespace benchly create job --from=cronjob/benchly-scene-analysis "$benchmark_job" \
             --dry-run=client -o json \
             | jq --argjson args "$benchmark_args" '.spec.backoffLimit=0 | .spec.activeDeadlineSeconds=7500 | .spec.template.spec.containers[0].args=$args' \

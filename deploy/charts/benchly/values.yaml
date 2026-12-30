@@ -40,7 +40,7 @@ web:
 
 workers:
   temporaryStorage: 120Gi
-  visionModel: benchly-vision
+  visionModel: vision
   panoramaProcesses: 4
   # Keep leases deliberately small: after every rendered bench each process
   # checks the priority queue again, so an interactive request cannot sit

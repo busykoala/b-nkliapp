@@ -15,7 +15,7 @@ class DataCatalogTest(unittest.TestCase):
         catalog = load_catalog()
         vision_model = next(source for source in catalog.sources if source.id == "qwen3-vl-benchly")
         self.assertEqual(vision_model.lifecycle, "active")
-        self.assertIn("benchly-vision", vision_model.statusNote or "")
+        self.assertIn("vision", vision_model.statusNote or "")
         self.assertFalse(any(source.lifecycle == "experimental" for source in catalog.sources))
         self.assertTrue(all(source.statusNote for source in catalog.sources if source.lifecycle == "research-only"))
         self.assertTrue(all(source.access != "evaluation-only" for source in catalog.sources if source.lifecycle == "active"))

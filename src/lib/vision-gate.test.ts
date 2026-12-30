@@ -9,8 +9,8 @@ describe("vision quality gate", () => {
   });
 
   it("enables labels after the benchmark recommends a model", () => {
-    expect(visionLabelsEnabled("auto", '{"recommended":"benchly-vision"}')).toBe(true);
+    expect(visionLabelsEnabled("auto", '{"recommended":"vision"}')).toBe(true);
     expect(visionLabelsEnabled("true", null)).toBe(true);
-    expect(visionLabelsEnabled("false", '{"recommended":"benchly-vision"}')).toBe(false);
+    expect(visionLabelsEnabled("false", '{"recommended":"vision"}')).toBe(false);
   });
 });

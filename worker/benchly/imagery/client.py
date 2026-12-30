@@ -20,7 +20,7 @@ from benchly.imagery.prediction import prediction_schema, validate_scene_predict
 from benchly.imagery.providers import ProviderDelay
 from benchly.imagery.contracts import InferenceResponse
 
-DEFAULT_MODEL = "benchly-vision"
+DEFAULT_MODEL = "vision"
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 MAX_REQUEST_BYTES = 24 * 1024 * 1024
 

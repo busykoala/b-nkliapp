@@ -9,7 +9,7 @@ from benchly.imagery.client import _content_from_response, _inference_request, _
 
 
 PHOTO_PROMPT_VERSION = "bench-photo-v6"
-PHOTO_MODEL_VERSION = "qwen35-general@bc014a17be43adabd7066b7a86075ff935c6a4e2:Q4_K_M"
+PHOTO_MODEL_VERSION = "qwen4-general@e1bd2361e113c6445bcacb4f1f9c8b99e46a2dda:UD-Q4_K_XL"
 PHOTO_PROMPT = """Inspect this outdoor photograph. It may show a landscape with NO bench at all.
 Report only visible evidence. First check whether an actual bench can be seen.
 Do not assume a bench exists. If there is no visible bench, bench_visible=false,
@@ -65,7 +65,7 @@ class BenchPhotoPrediction(BaseModel):
 
 
 def infer_bench_photo(image: tuple[bytes, str], endpoint: str, api_key: str,
-                      model: str = "qwen35-general") -> BenchPhotoPrediction:
+                      model: str = "general") -> BenchPhotoPrediction:
     from PIL import Image, ImageOps
 
     # Apply orientation and bound the request in RAM. No EXIF/personal metadata

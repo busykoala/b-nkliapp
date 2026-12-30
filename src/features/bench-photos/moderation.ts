@@ -15,7 +15,7 @@ export async function ensurePeopleFreePhoto(bytes: Uint8Array, contentType: stri
   try { response = await fetch(`${base.replace(/\/$/, "")}/v1/chat/completions`, {
     method: "POST", signal: AbortSignal.timeout(moderationTimeoutMs),
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: process.env.BENCHLY_VISION_MODEL ?? "benchly-vision", temperature: 0, max_tokens: 256,
+    body: JSON.stringify({ model: process.env.BENCHLY_VISION_MODEL ?? "vision", temperature: 0, max_tokens: 256,
       chat_template_kwargs: { enable_thinking: false },
       messages: [{ role: "user", content: [
         { type: "text", text: "Check only whether any person or recognizable part of a person is visible. Return JSON with people_detected and confidence." },

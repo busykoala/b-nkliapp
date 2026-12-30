@@ -111,7 +111,7 @@ def analyze_bank_photos(args):
     if args.index:
         seed_sources(database, json.loads(Path(args.index).read_text()))
     model = args.model
-    model_version = PHOTO_MODEL_VERSION if model in {"qwen35-general", "general"} else model
+    model_version = PHOTO_MODEL_VERSION if model == "general" else model
     counters = {"analyzed": 0, "failed": 0, "discovered_sources": 0}
     # Two sources ahead: only bounded metadata and image buffers are in memory.
     sources = database.execute("SELECT * FROM bank_photo_sources ORDER BY source_id").fetchall()

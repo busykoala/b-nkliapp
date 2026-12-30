@@ -6,7 +6,7 @@ Shared imagery and nearby coordinate groups stay in one partition. Roughly one t
 
 Run the validator and model benchmark with:
 
-    uv run python worker/benchly_worker.py benchmark-vision --dataset worker/evaluation/benchly-100.jsonl --models benchly-vision general
+    uv run python worker/benchly_worker.py benchmark-vision --dataset worker/evaluation/benchly-100.jsonl --models vision general
 
 Build the worker's test target to run the tests in the same Linux/GDAL base as production:
 

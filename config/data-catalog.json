@@ -510,22 +510,22 @@
         "vision-quality"
       ],
       "access": "open-source",
-      "statusNote": "Läuft unter dem Alias benchly-vision auf der eigenen Inference-Infrastruktur; Geometrie und Community-Hinweise bleiben getrennte Evidenz."
+      "statusNote": "Läuft unter dem Modellnamen vision auf der eigenen Inference-Infrastruktur; Geometrie und Community-Hinweise bleiben getrennte Evidenz."
     },
     {
       "id": "qwen35-bank-photos",
-      "name": "Qwen3.5 35B-A3B · Bankfotos",
+      "name": "Qwen4 35B-A3B · Bankfotos",
       "kind": "Inference-Modell",
-      "url": "https://huggingface.co/Qwen/Qwen3.5-35B-A3B",
+      "url": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
       "provides": [
         "Perspektive, sichtbares Umfeld und positive Aussichtsevidenz aus Bankfotos"
       ],
-      "license": "Apache-2.0; Q4_K_M-GGUF und Vision-Projektor lokal betrieben",
+      "license": "Apache-2.0; UD-Q4_K_XL-GGUF und Vision-Projektor lokal betrieben",
       "usedBy": [
         "bench-photo-evidence"
       ],
       "access": "open-source",
-      "statusNote": "Eigenes Inference-System, qwen35-general; kein Bildinhalt widerlegt allein eine Aussicht. Modellwahrscheinlichkeiten sind keine kalibrierten Messwerte."
+      "statusNote": "Eigenes Inference-System, Modellname general; kein Bildinhalt widerlegt allein eine Aussicht. Modellwahrscheinlichkeiten sind keine kalibrierten Messwerte."
     },
     {
       "id": "benchly-community",
@@ -568,7 +568,7 @@
     {
       "id": "scene-model",
       "label": "Temporäre Bildanalyse",
-      "path": "inference/benchly-vision"
+      "path": "inference/vision"
     },
     {
       "id": "panorama-cache",
@@ -601,7 +601,7 @@
     {"id":"image-discovery","title":"Offene Bilder finden","schedule":"0 20 * * *","frequency":"täglich um 20:00","deadlineSeconds":3000,"command":"discover-open-images","args":["--database","/data/benchly.sqlite","--max-cells","50","--requests-per-second","1"],"sourceIds":["panoramax","wikimedia-commons","kartaview","swissimage"],"artifactIds":["benchly-db"],"profile":"standard","purpose":"production"},
     {"id":"scene-analysis","title":"Umgebung aus Bildern einordnen","schedule":"0 21 * * *","frequency":"täglich um 21:00","deadlineSeconds":7500,"command":"analyze-scenes","args":["--database","/data/benchly.sqlite","--limit","300","--max-runtime-hours","2","--requests-per-second","0.25"],"sourceIds":["panoramax","wikimedia-commons","kartaview","swissimage","qwen3-vl-benchly"],"artifactIds":["benchly-db","scene-model"],"profile":"inference","purpose":"production"},
     {"id":"environment-reconcile","title":"Umgebungsevidenz zusammenführen","schedule":"15 23 * * *","frequency":"täglich um 23:15","deadlineSeconds":3600,"command":"reconcile-environment","args":["--database","/data/benchly.sqlite","--limit","5000","--max-total","1000"],"sourceIds":["openstreetmap","swisstlm3d","swissbuildings3d","panoramax","wikimedia-commons","kartaview","swissimage"],"artifactIds":["benchly-db"],"profile":"standard","purpose":"production"},
-    {"id":"vision-benchmark","title":"Bildmodell-Qualitätsprüfung","schedule":"0 6 * * 0","frequency":"sonntags um 06:00","deadlineSeconds":7500,"command":"benchmark-vision","args":["--database","/data/benchly.sqlite","--dataset","/worker/evaluation/benchly-100.jsonl","--models","benchly-vision","general","--requests-per-second","0.25"],"sourceIds":["panoramax","wikimedia-commons","kartaview","swissimage","qwen3-vl-benchly"],"artifactIds":["scene-model"],"profile":"inference","purpose":"quality"},
+    {"id":"vision-benchmark","title":"Bildmodell-Qualitätsprüfung","schedule":"0 6 * * 0","frequency":"sonntags um 06:00","deadlineSeconds":7500,"command":"benchmark-vision","args":["--database","/data/benchly.sqlite","--dataset","/worker/evaluation/benchly-100.jsonl","--models","vision","general","--requests-per-second","0.25"],"sourceIds":["panoramax","wikimedia-commons","kartaview","swissimage","qwen3-vl-benchly"],"artifactIds":["scene-model"],"profile":"inference","purpose":"quality"},
     {"id":"source-check-weekly","title":"Lärmdaten-Versionen prüfen","schedule":"20 4 * * 1","frequency":"montags um 04:20","deadlineSeconds":300,"command":"check-source-versions","args":["--database","/data/source-status.sqlite","--sources","sonbase"],"sourceIds":["sonbase"],"artifactIds":["source-status"],"profile":"standard","purpose":"monitoring"},
     {"id":"source-check-monthly","title":"Namen, Bevölkerung, Verkehr und Wanderwege prüfen","schedule":"35 4 1 * *","frequency":"monatlich am 1. um 04:35","deadlineSeconds":600,"command":"check-source-versions","args":["--database","/data/source-status.sqlite","--sources","swissnames3d","statpop","astra-traffic","wanderland"],"sourceIds":["swissnames3d","statpop","astra-traffic","wanderland"],"artifactIds":["source-status"],"profile":"standard","purpose":"monitoring"},
     {"id":"source-check-quarterly","title":"Oberfläche und Kulturlandschaft prüfen","schedule":"50 4 1 1,4,7,10 *","frequency":"quartalsweise am 1. um 04:50","deadlineSeconds":600,"command":"check-source-versions","args":["--database","/data/source-status.sqlite","--sources","swisssurface3d","isos","ivs"],"sourceIds":["swisssurface3d","isos","ivs"],"artifactIds":["source-status"],"profile":"standard","purpose":"monitoring"},

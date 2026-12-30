@@ -96,7 +96,7 @@ category are required.
 
 ```bash
 uv run python worker/benchly_worker.py benchmark-vision --dataset evaluation.jsonl \
-  --models benchly-vision general
+  --models vision general
 ```
 
 The production worker container uses `/data/benchly.sqlite`; mount the same single-writer PVC as the web container and avoid overlapping refresh jobs.
@@ -243,7 +243,7 @@ mandatory sample target: the coverage report describes the actual reviewed examp
 uv run python worker/benchly_worker.py prepare-vision-benchmark evaluation.jsonl \
   --output evaluation-stratified.jsonl --database /data/benchly.sqlite
 uv run python worker/benchly_worker.py benchmark-vision --dataset evaluation-stratified.jsonl \
-  --models benchly-vision general
+  --models vision general
 ```
 
 The report includes precision, recall, F1, TP/FP/TN/FN, Brier score, ten-bin reliability/ECE and

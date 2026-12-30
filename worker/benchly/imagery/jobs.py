@@ -42,7 +42,7 @@ def discover_open_images_job(args: Namespace) -> None:
 
 def analyze_scenes_job(args: Namespace) -> None:
     connection = connect_database(Path(args.database).resolve())
-    run_id = begin_run(connection, "analyze-scenes", os.environ.get("BENCHLY_VISION_MODEL", "benchly-vision"))
+    run_id = begin_run(connection, "analyze-scenes", os.environ.get("BENCHLY_VISION_MODEL", "vision"))
     try:
         used_seconds = float(
             connection.execute(

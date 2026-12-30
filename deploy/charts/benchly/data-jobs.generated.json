@@ -276,7 +276,7 @@
         "--dataset",
         "/worker/evaluation/benchly-100.jsonl",
         "--models",
-        "benchly-vision",
+        "vision",
         "general",
         "--requests-per-second",
         "0.25"

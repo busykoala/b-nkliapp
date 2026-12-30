@@ -140,8 +140,8 @@ class WorkerUnitTests(unittest.TestCase):
                 source_version TEXT,pipeline_version TEXT,stats TEXT,started_at TEXT,finished_at TEXT);
             """)
             database.close()
-            result = {"models": {"benchly-vision": {"accepted": True}}, "recommended": "benchly-vision"}
-            args = SimpleNamespace(database=str(database_path), dataset="fixture.jsonl", models=["benchly-vision"],
+            result = {"models": {"vision": {"accepted": True}}, "recommended": "vision"}
+            args = SimpleNamespace(database=str(database_path), dataset="fixture.jsonl", models=["vision"],
                                    allow_small=True, requests_per_second=.25, report_only=False)
             with patch("benchly.imagery.jobs.benchmark_models", return_value=result):
                 benchmark_vision_job(args)
@@ -149,7 +149,7 @@ class WorkerUnitTests(unittest.TestCase):
                 "SELECT kind,status,stats FROM pipeline_runs ORDER BY id DESC LIMIT 1",
             ).fetchone()
             self.assertEqual(stored[0:2], ("vision-benchmark", "completed"))
-            self.assertEqual(json.loads(stored[2])["recommended"], "benchly-vision")
+            self.assertEqual(json.loads(stored[2])["recommended"], "vision")
 
     def test_geo_admin_profile_builds_a_complete_horizon(self):
         easting, northing = wgs84_to_lv95(47.37674, 8.54183)
@@ -421,7 +421,7 @@ class VisualPipelineTests(unittest.TestCase):
         for image_id, provider, group in ((1, "Panoramax", "same-sequence"), (2, "Panoramax", "same-sequence"), (3, "Wikimedia Commons", "other")):
             database.execute("""INSERT INTO image_observations(id,provider,provider_image_id,capture_group_id,source_url,fetch_url,
               latitude,longitude,license,analysis_status,relevance_probability,predictions,model_version,analyzed_at,discovered_at)
-              VALUES(?,?,?,?,?,?,?,?,?,'analyzed',.95,?,'benchly-vision','2026-09-02','2026-09-02')""",
+              VALUES(?,?,?,?,?,?,?,?,?,'analyzed',.95,?,'vision','2026-09-02','2026-09-02')""",
               (image_id, provider, str(image_id), group, "https://example.test/source", "https://example.test/image", 46.6622, 7.8092, "CC-BY-SA", json.dumps(forest_prediction)))
             database.execute("INSERT INTO bench_image_evidence VALUES(1,?,?,0,1)", (image_id, 20 + image_id))
         stats = reconcile_environment(database)
@@ -438,7 +438,7 @@ class VisualPipelineTests(unittest.TestCase):
         for image_id, provider in ((1, "Panoramax"), (2, "KartaView")):
             database.execute("""INSERT INTO image_observations(id,provider,provider_image_id,capture_group_id,source_url,fetch_url,
               latitude,longitude,license,analysis_status,relevance_probability,predictions,model_version,analyzed_at,discovered_at)
-              VALUES(?,?,?,?,?,?,?,?,?,'analyzed',.95,?,'benchly-vision','2026-09-02','2026-09-02')""",
+              VALUES(?,?,?,?,?,?,?,?,?,'analyzed',.95,?,'vision','2026-09-02','2026-09-02')""",
               (image_id, provider, str(image_id), f"group-{image_id}", "https://source", "https://image",
                46.6622, 7.8092, "CC-BY-SA-4.0", json.dumps(forest_prediction)))
             database.execute("INSERT INTO bench_image_evidence VALUES(1,?,?,0,1)", (image_id, 20 + image_id))
@@ -457,7 +457,7 @@ class VisualPipelineTests(unittest.TestCase):
             database.execute("INSERT INTO bench_enrichments VALUES(?,0,'open',0,'partial')", (bench_id,))
             database.execute("""INSERT INTO image_observations(id,provider,provider_image_id,capture_group_id,source_url,fetch_url,
               latitude,longitude,license,analysis_status,relevance_probability,predictions,model_version,analyzed_at,discovered_at)
-              VALUES(?,'Panoramax',?,?, 'https://source','https://image',46.66,7.8,'CC-BY-SA','analyzed',.95,?,'benchly-vision','2026-09-02','2026-09-02')""",
+              VALUES(?,'Panoramax',?,?, 'https://source','https://image',46.66,7.8,'CC-BY-SA','analyzed',.95,?,'vision','2026-09-02','2026-09-02')""",
               (bench_id, str(bench_id), f"group-{bench_id}", json.dumps(prediction)))
             database.execute("INSERT INTO bench_image_evidence VALUES(?,?,20,1,1)", (bench_id, bench_id))
 
@@ -476,7 +476,7 @@ class VisualPipelineTests(unittest.TestCase):
               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", (
                 image_id, "Panoramax", str(image_id), "daerligen-sequence", "https://example.test/source",
                 "https://example.test/image", 46.6622, 7.8092, "CC-BY-SA", status,
-                .95 if status == "analyzed" else .05, json.dumps(scenic), "benchly-vision", "2026-09-02", "2026-09-02",
+                .95 if status == "analyzed" else .05, json.dumps(scenic), "vision", "2026-09-02", "2026-09-02",
             ))
             database.execute("INSERT INTO bench_image_evidence VALUES(1,?,?,1,1)", (image_id, 20 + image_id))
         reconcile_environment(database)
@@ -565,7 +565,7 @@ class VisualPipelineTests(unittest.TestCase):
         }]
         database.execute("""INSERT INTO bench_likely_metadata
           (bench_row_id,evidence_summary,model_version,reconciler_version,updated_at)
-          VALUES(1,?,'benchly-vision','benchly-evidence-1.1','2026-09-02')""", (json.dumps(complete),))
+          VALUES(1,?,'vision','benchly-evidence-1.1','2026-09-02')""", (json.dumps(complete),))
         self.assertEqual(likely_provenance_issues(database), 0)
         database.execute("UPDATE bench_likely_metadata SET evidence_summary=?", (json.dumps([{**complete[0], "license": None}]),))
         self.assertEqual(likely_provenance_issues(database), 1)
@@ -598,7 +598,7 @@ class VisualPipelineTests(unittest.TestCase):
           (id,provider,provider_image_id,capture_group_id,source_url,fetch_url,latitude,longitude,
            analysis_status,relevance_probability,predictions,model_version,analyzed_at,discovered_at)
           VALUES(1,'Panoramax','one','group','https://source','https://image',46.6622,7.8092,
-                 'analyzed',.99,?,'benchly-vision','2026-09-02','2026-09-02')""", (json.dumps(self.prediction()),))
+                 'analyzed',.99,?,'vision','2026-09-02','2026-09-02')""", (json.dumps(self.prediction()),))
         database.execute("INSERT INTO bench_image_evidence VALUES(1,1,20,1,1)")
         self.assertEqual(reconcile_environment(database)["reconciled"], 0)
         self.assertEqual(database.execute("SELECT count(*) FROM bench_likely_metadata").fetchone()[0], 0)
@@ -663,8 +663,8 @@ class VisualPipelineTests(unittest.TestCase):
                  patch("benchly.imagery.evaluation.download_image", return_value=(b"image", "image/jpeg")), \
                  patch("benchly.imagery.evaluation.time.sleep"), \
                  patch("benchly.imagery.evaluation.infer_scene", return_value=rejected):
-                result = benchmark_models(dataset, ["benchly-vision"], allow_small=True, requests_per_second=1000)
-        metrics = result["models"]["benchly-vision"]
+                result = benchmark_models(dataset, ["vision"], allow_small=True, requests_per_second=1000)
+        metrics = result["models"]["vision"]
         self.assertEqual(metrics["macro_f1"], 1)
         self.assertEqual(metrics["forest_false_positive_rate"], 0)
         self.assertEqual(metrics["high_confidence_forest_predictions"], 0)
@@ -692,8 +692,8 @@ class VisualPipelineTests(unittest.TestCase):
                  patch("benchly.imagery.evaluation.download_image", return_value=(b"image", "image/jpeg")), \
                  patch("benchly.imagery.evaluation.time.sleep"), \
                  patch("benchly.imagery.evaluation.infer_scene", side_effect=predictions):
-                result = benchmark_models(dataset, ["benchly-vision"], allow_small=True, requests_per_second=1000)
-        metrics = result["models"]["benchly-vision"]
+                result = benchmark_models(dataset, ["vision"], allow_small=True, requests_per_second=1000)
+        metrics = result["models"]["vision"]
         self.assertEqual(metrics["high_confidence_forest_predictions"], 2)
         self.assertEqual(metrics["high_confidence_forest_precision"], .5)
 
