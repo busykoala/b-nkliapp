@@ -1,4 +1,4 @@
-FROM node:24-bookworm-slim AS dependencies
+FROM node:26-trixie-slim AS dependencies
 WORKDIR /app
 ENV npm_config_fetch_retries=5 \
     npm_config_fetch_retry_mintimeout=20000 \
@@ -6,7 +6,7 @@ ENV npm_config_fetch_retries=5 \
 COPY package.json package-lock.json ./
 RUN npm ci
 
-FROM node:24-bookworm-slim AS builder
+FROM node:26-trixie-slim AS builder
 WORKDIR /app
 ARG NEXT_DEPLOYMENT_ID
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -24,7 +24,7 @@ COPY public ./public
 COPY src ./src
 RUN npm run build:container
 
-FROM node:24-bookworm-slim AS runner
+FROM node:26-trixie-slim AS runner
 WORKDIR /app
 ARG NEXT_DEPLOYMENT_ID
 ENV NODE_ENV=production \

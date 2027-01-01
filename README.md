@@ -1,6 +1,6 @@
 # Bänkli
 
-Watercolor map, bench details, journeys and walks in Switzerland. Node.js 24; npm.
+Watercolor map, bench details, journeys and walks in Switzerland. Node.js 26; npm.
 
 ```sh
 nvm install && nvm use
@@ -25,7 +25,7 @@ npm run test:worker     # Python worker tests (requires uv)
 
 Use a disposable `DATABASE_PATH` for review builds; never point tests at production.
 
-Capture and review 20 live Bänkliview panoramas (Node 24 and Chromium required):
+Capture and review 20 live Bänkliview panoramas (Node 26 and Chromium required):
 
 ```sh
 npm run panorama:review -- --output test-results/panorama-review
