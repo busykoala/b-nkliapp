@@ -284,7 +284,7 @@ jobs:
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: [containers, web-checks, browser-smoke, worker-checks, worker-container-check]
-    runs-on: [self-hosted, linux, x64, benchly]
+    runs-on: ubuntu-latest
     timeout-minutes: 4
     environment: production
     steps:

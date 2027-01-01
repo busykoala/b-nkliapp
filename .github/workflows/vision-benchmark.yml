@@ -20,7 +20,7 @@ jobs:
       (github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_branch == 'main' &&
       contains(github.event.workflow_run.head_commit.message, '[vision benchmark]'))
-    runs-on: [self-hosted, linux, x64, benchly]
+    runs-on: ubuntu-latest
     environment: production
     steps:
       - name: Install kubectl
