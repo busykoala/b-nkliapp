@@ -130,7 +130,7 @@
       "id": "swissbuildings3d",
       "name": "swissBUILDINGS3D 3.0",
       "kind": "official",
-      "url": "https://www.swisstopo.admin.ch/de/landschaftsmodell-swissbuildings3d-3-0",
+      "url": "https://www.swisstopo.admin.ch/de/landschaftmodell-swissbuildings3d-3-0-beta",
       "provides": [
         "Gebäudegrundrisse und Dachhöhen"
       ],
@@ -163,7 +163,7 @@
       "id": "swisssurface3d",
       "name": "swissSURFACE3D Raster",
       "kind": "official",
-      "url": "https://www.swisstopo.admin.ch/de/oberflaechenmodell-swisssurface3d-raster",
+      "url": "https://www.swisstopo.admin.ch/de/hoehenmodell-swisssurface3d-raster",
       "provides": [
         "Nahbereichs-Oberfläche für Dächer und Vegetation"
       ],
@@ -213,7 +213,7 @@
       "id": "swiss-gtfs",
       "name": "ÖV Schweiz GTFS",
       "kind": "official",
-      "url": "https://opentransportdata.swiss/de/dataset/",
+      "url": "https://data.opentransportdata.swiss/de/dataset",
       "provides": [
         "Haltestellenhierarchie und Umsteigeregeln"
       ],
@@ -288,7 +288,7 @@
       "id": "swissimage",
       "name": "SWISSIMAGE",
       "kind": "official",
-      "url": "https://www.swisstopo.admin.ch/de/orthobild-swissimage-10",
+      "url": "https://www.swisstopo.admin.ch/de/orthobilder-swissimage-10-cm",
       "provides": [
         "Orthofotos als ergänzende Umgebungsevidenz"
       ],

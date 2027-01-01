@@ -69,17 +69,26 @@ def check_source_versions(database_path: Path, source_ids: list[str], timeout_se
         raise ValueError(f"Unknown catalog sources: {', '.join(unknown)}")
 
     checked: list[dict[str, object]] = []
+    failed: list[str] = []
     database_path.parent.mkdir(parents=True, exist_ok=True)
     with open_database(database_path) as database:
         prepare_source_status(database)
         for source_id in source_ids:
-            probe = _probe(sources[source_id], timeout_seconds)
+            source = sources[source_id]
+            try:
+                probe = _probe(source, timeout_seconds)
+            except urllib.error.URLError as error:
+                failed.append(f"{source_id} ({source.checkUrl or source.url}): {error}")
+                continue
             save_probe(database, probe)
             checked.append({
                 "source_id": probe.source_id,
                 "status_code": probe.status_code,
                 "fingerprint": probe.fingerprint,
             })
+    # The job must fail, but only after every other source was checked.
+    if failed:
+        raise RuntimeError("Unreachable sources: " + "; ".join(failed))
     return {"checked": checked, "count": len(checked)}
 
 
