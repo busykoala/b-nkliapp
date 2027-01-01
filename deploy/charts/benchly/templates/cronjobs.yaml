@@ -39,6 +39,8 @@ spec:
               env:
                 - {name: HOME, value: /tmp}
                 - {name: TMPDIR, value: /tmp}
+                - {name: OTEL_EXPORTER_OTLP_ENDPOINT, value: {{ $root.Values.otlpEndpoint | quote }}}
+                - {name: OTEL_SERVICE_NAME, value: benchly}
 {{- if eq $job.profile "inference" }}
                 - {name: INFERENCE_BASE_URL, value: "http://inference-api.inference.svc.cluster.local:8080"}
                 - {name: BENCHLY_VISION_MODEL, value: {{ $root.Values.workers.visionModel | quote }}}

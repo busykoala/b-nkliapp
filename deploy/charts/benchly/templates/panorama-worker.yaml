@@ -45,6 +45,8 @@ spec:
           env:
             - {name: HOME, value: /tmp}
             - {name: TMPDIR, value: /tmp}
+            - {name: OTEL_EXPORTER_OTLP_ENDPOINT, value: {{ .Values.otlpEndpoint | quote }}}
+            - {name: OTEL_SERVICE_NAME, value: benchly}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

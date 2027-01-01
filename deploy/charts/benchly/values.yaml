@@ -1,5 +1,6 @@
 nodeName: blizzard
 existingSecret: benchly-secrets
+otlpEndpoint: http://alloy.observability:4318
 
 images:
   web: ghcr.io/busykoala/b-nkliapp@sha256:80f8b9359404efbd789f3a60aa9b843d9a491c9d1d702b7539973681dfe2c987

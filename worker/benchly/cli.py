@@ -37,6 +37,7 @@ from benchly.runtime import exclusive_worker_lock
 from benchly.settings import DEFAULT_OSM_PBF_URL
 from benchly.sources.service import run_check_source_versions
 from benchly.sources.artifacts import run_refresh_sonbase
+from benchly.telemetry import JobTelemetry
 from benchly.landscape.service import refresh as refresh_landscape
 from benchly.transit.service import refresh as refresh_transit
 from benchly.transfers.service import run_import_geography
@@ -652,18 +653,24 @@ def _official_import_arguments(parser: argparse.ArgumentParser, archive_descript
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    telemetry = JobTelemetry(args.command)
     try:
         if not args.uses_lock:
             args.function(args)
+            telemetry.finish("completed")
             return 0
         with exclusive_worker_lock(
             Path(args.database).resolve(), timeout_seconds=getattr(args, "lock_wait_seconds", 0)
         ) as acquired:
-            if not acquired:
+            if acquired:
+                args.function(args)
+            elif not telemetry.endpoint:
                 print("Another Benchly worker owns the SQLite writer lock; skipping this run.")
-                return 0
-            args.function(args)
+        telemetry.finish("completed" if acquired else "skipped")
         return 0
     except Exception as exception:
-        print(f"Benchly worker failed: {exception}", file=sys.stderr)
+        if telemetry.endpoint:
+            telemetry.finish("failed", exception)
+        else:
+            print(f"Benchly worker failed: {exception}", file=sys.stderr)
         return 1

@@ -35,6 +35,8 @@ spec:
               valueFrom:
                 secretKeyRef: {name: {{ $.Values.existingSecret }}, key: {{ $key }}, optional: true}
             {{- end }}
+            - {name: OTEL_EXPORTER_OTLP_ENDPOINT, value: {{ .Values.otlpEndpoint | quote }}}
+            - {name: OTEL_SERVICE_NAME, value: benchly}
             - {name: TRANSIT_DATABASE_PATH, value: "/data/transit.sqlite"}
             - {name: LANDSCAPE_DATABASE_PATH, value: "/data/landscape.sqlite"}
             - {name: SOURCE_STATUS_DATABASE_PATH, value: "/data/source-status.sqlite"}
