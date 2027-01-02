@@ -50,7 +50,7 @@ def refresh_commons_job(args: Namespace) -> None:
     connection = connect_database(Path(args.database).resolve())
     run_id = begin_run(connection, "refresh-commons")
     try:
-        stats = {"media": commons_metadata(connection, args.limit)}
+        stats = commons_metadata(connection, args.limit)
         finish_run(connection, run_id, "completed", stats)
         print(json.dumps(stats, indent=2))
     except Exception as error:

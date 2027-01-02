@@ -50,7 +50,7 @@ def refresh_job(args: Namespace) -> None:
             args.limit,
             args.recompute,
         )
-        stats["media"] = commons_metadata(connection, args.commons_limit) if args.commons_limit else 0
+        stats["media"] = commons_metadata(connection, args.commons_limit)["media"] if args.commons_limit else 0
         set_source_version(connection, run_id, source_version)
         finish_run(connection, run_id, "completed", stats)
         print(json.dumps(stats, indent=2))

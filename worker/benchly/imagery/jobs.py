@@ -62,6 +62,8 @@ def analyze_scenes_job(args: Namespace) -> None:
             tuple(args.bounds) if args.bounds else None,
         )
         stats["daily_runtime_remaining_seconds"] = round(remaining_seconds)
+        if stats["failed"] and not stats["groups"]:
+            raise RuntimeError(f"all {stats['failed']} groups failed")
         finish_run(connection, run_id, "completed", stats)
         print(json.dumps(stats, indent=2))
     except Exception as error:

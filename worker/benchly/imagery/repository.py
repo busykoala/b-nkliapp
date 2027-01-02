@@ -102,13 +102,13 @@ def mark_grouped(database, observation_ids: Sequence[int], model: str, prompt: s
         )
 
 
-def mark_retry(database, observation_ids: Sequence[int], error: str) -> None:
+def mark_retry(database, observation_ids: Sequence[int], error: str, counts: bool = True) -> None:
     if observation_ids:
         write(
             database,
             update(ImageObservation)
             .where(ImageObservation.id.in_(observation_ids))
-            .values(analysis_status="retry", attempts=ImageObservation.attempts + 1, last_error=error[:500]),
+            .values(analysis_status="retry", attempts=ImageObservation.attempts + int(counts), last_error=error[:500]),
         )
 
 

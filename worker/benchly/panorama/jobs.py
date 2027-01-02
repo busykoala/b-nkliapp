@@ -319,7 +319,10 @@ def panorama_batch_job(args: Namespace) -> None:
         stats["finished_at"] = now_iso()
         stats["total_seconds"] = time.perf_counter() - job_started
         stats["maximum_rss_mb"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1024 if sys.platform != "darwin" else 1024 * 1024)
-        print(json.dumps(stats, indent=2, sort_keys=True))
+        # The worker looks for work about once a second and reports only when it found some.
+        worker = getattr(args, "command", None) == "panorama-worker"
+        if stats["selected"] or not worker:
+            print(json.dumps(stats, indent=None if worker else 2, sort_keys=True))
         if stats["selected"] and not stats["generated"] and not stats["cache_hits"]:
             raise RuntimeError("panorama batch produced no usable geometry; inspect the reported errors")
     finally:

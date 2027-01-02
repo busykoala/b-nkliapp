@@ -7,6 +7,7 @@ import math
 import os
 import sys
 import time
+import urllib.error
 from pathlib import Path
 from typing import Sequence
 
@@ -17,6 +18,7 @@ from benchly.imagery.calibration import evaluate_predictions, sample_strata
 EVALUATION_CATEGORIES = {
     "true_forest", "forest_edge", "park", "urban", "alpine_open", "waterfront", "irrelevant",
 }
+MAX_UNAVAILABLE_SHARE = .2
 LABEL_KEYS = ("relevant", "forest", "lake_view", "mountain_view", "open_view", "limited_view")
 
 
@@ -90,12 +92,22 @@ def benchmark_models(dataset_path: Path, models: Sequence[str], allow_small: boo
         durations: list[float] = []
         valid = 0
         predictions = {}
+        unavailable: set[str] = set()
         for record_index, record in enumerate(records, start=1):
             images = []
-            for image in record.get("images", [])[:4]:
-                time.sleep(max(0, minimum_interval - (time.monotonic() - last_image_request)))
-                last_image_request = time.monotonic()
-                images.append(download_image(str(image["url"])))
+            try:
+                for image in record.get("images", [])[:4]:
+                    time.sleep(max(0, minimum_interval - (time.monotonic() - last_image_request)))
+                    last_image_request = time.monotonic()
+                    images.append(download_image(str(image["url"])))
+            except urllib.error.HTTPError as error:
+                if error.code not in {404, 410}:
+                    raise
+                # Its author took the picture down. The other locations still tell how good the model is.
+                unavailable.add(record["id"])
+                if len(unavailable) > MAX_UNAVAILABLE_SHARE * len(records):
+                    raise RuntimeError(f"{len(unavailable)} pictures of the benchmark no longer exist; replace them") from error
+                continue
             started = time.monotonic()
             prediction = None
             for attempt in range(2):
@@ -129,15 +141,17 @@ def benchmark_models(dataset_path: Path, models: Sequence[str], allow_small: boo
         ordered = sorted(durations)
         p95 = ordered[min(len(ordered) - 1, math.ceil(len(ordered) * .95) - 1)] if ordered else math.inf
         macro_f1 = sum(f1_values) / len(f1_values) if f1_values else 0
-        validation = evaluate_predictions(records, predictions)
+        available = [record for record in records if record["id"] not in unavailable]
+        validation = evaluate_predictions(available, predictions)
         results[model] = {
             "validation": validation,
-            "locations": len(records), "valid_json_rate": valid / len(records) if records else 0,
+            "locations": len(available), "unavailable_locations": len(unavailable),
+            "valid_json_rate": valid / len(available) if available else 0,
             "forest_false_positive_rate": forest_false_positive_rate,
             "high_confidence_forest_predictions": high_forest_predictions,
             "high_confidence_forest_precision": high_forest_true_positives / high_forest_predictions if high_forest_predictions else None,
             "macro_f1": macro_f1, "p95_seconds": p95,
-            "accepted": valid == len(records) and bool(validation["calibration_ready"])
+            "accepted": valid == len(available) and bool(validation["calibration_ready"])
             and forest_false_positive_rate <= .02 and macro_f1 >= .85 and p95 <= 20,
         }
     accepted = [model for model in models if results[model]["accepted"]]

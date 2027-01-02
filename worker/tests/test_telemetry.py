@@ -1,4 +1,5 @@
 import json
+import re
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
 
@@ -42,7 +43,7 @@ def test_failed_job_sends_one_span_and_a_message_without_private_parts(collector
     (path, body), = collector
     output = capsys.readouterr()
     assert path == "/v1/traces"
-    assert not [word for word in ("secret", "anna", "47.37", "8.54") if word in body + output.out + output.err]
+    assert not [word for word in ("secret", "anna", "47.37", "8.54") if word in body + re.sub(r'"time": "[^"]*"', "", output.out) + output.err]
     assert "no answer" not in body
     span, = json.loads(body)["resourceSpans"][0]["scopeSpans"][0]["spans"]
     attributes = {item["key"]: item["value"]["stringValue"] for item in span["attributes"]}

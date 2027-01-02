@@ -37,7 +37,7 @@ export const DATA_PROVIDERS = {
   "panoramaxSearchUrl": "https://api.panoramax.xyz/api/search",
   "panoramaxViewerUrl": "https://panoramax.xyz/",
   "commonsApiUrl": "https://commons.wikimedia.org/w/api.php",
-  "kartaViewNearbyUrl": "https://api.openstreetcam.org/1.0/list/nearby-photos/",
+  "kartaViewNearbyUrl": "https://api.kartaview.org/1.0/list/nearby-photos/",
   "kartaViewViewerUrl": "https://kartaview.org/",
   "swissImageWmsUrl": "https://wms.geo.admin.ch/",
   "swissImageMapUrl": "https://map.geo.admin.ch/",

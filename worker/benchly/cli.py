@@ -651,6 +651,11 @@ def _official_import_arguments(parser: argparse.ArgumentParser, archive_descript
     parser.add_argument("--first-sunday-only", action="store_true")
 
 
+def default_lock_wait(command: str) -> float:
+    """Jobs that come again within the hour skip a run. The others would lose a whole day or week, so they wait."""
+    return 0 if command in {"refresh-weather", "backfill-knowledge"} else 600
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     telemetry = JobTelemetry(args.command)
@@ -660,7 +665,7 @@ def main(argv: list[str] | None = None) -> int:
             telemetry.finish("completed")
             return 0
         with exclusive_worker_lock(
-            Path(args.database).resolve(), timeout_seconds=getattr(args, "lock_wait_seconds", 0)
+            Path(args.database).resolve(), timeout_seconds=getattr(args, "lock_wait_seconds", default_lock_wait(args.command))
         ) as acquired:
             if acquired:
                 args.function(args)

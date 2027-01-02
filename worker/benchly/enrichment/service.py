@@ -53,13 +53,15 @@ def expand_bounds(bounds: tuple[float, float, float, float], meters: float) -> t
 
 
 def next_enrichment_bounds(connection: sqlite3.Connection, cell_degrees: float = 0.05) -> Optional[tuple[float, float, float, float]]:
+    """Benches never tried come first: near the border the view reaches beyond swisstopo's data, so those never succeed."""
     row = connection.execute(f"""
         SELECT b.latitude,b.longitude
         FROM benches b LEFT JOIN bench_enrichments e ON e.bench_row_id=b.row_id
         WHERE b.active=1 AND (e.pipeline_version IS NULL OR e.pipeline_version<>?) AND {RETRY_ELIGIBLE_SQL}
-        ORDER BY coalesce(e.computed_at, ''), b.row_id
+        ORDER BY EXISTS(SELECT 1 FROM bench_terrain_attempts t WHERE t.bench_row_id=b.row_id AND t.method_version=?),
+          coalesce(e.computed_at, ''), b.row_id
         LIMIT 1
-    """, (PIPELINE_VERSION, PIPELINE_VERSION)).fetchone()
+    """, (PIPELINE_VERSION, PIPELINE_VERSION, PIPELINE_VERSION)).fetchone()
     if not row:
         return None
     return spatial_cell_bounds(row["latitude"], row["longitude"], cell_degrees)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import math
 import os
 import tempfile
@@ -185,6 +186,8 @@ def refresh_icon(connection) -> dict[str, object]:
     eccodes.codes_set_definitions_path(definitions)
     from meteodatalab import ogd_api
 
+    # ICON's grid has no shape that earthkit could derive. It logs a stack trace for each field and goes on without.
+    logging.getLogger("earthkit.data.field.grib.core").setLevel(logging.CRITICAL)
     updated: list[str] = []
     failed: dict[str, str] = {}
     try:

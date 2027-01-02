@@ -11,6 +11,8 @@ import json
 import os
 import sqlite3
 import time
+import urllib.error
+from collections import Counter
 from typing import Optional, Sequence
 
 from benchly.catalog import load_catalog
@@ -18,6 +20,7 @@ from benchly.imagery.client import DEFAULT_MODEL, _request_json, download_image,
 from benchly.imagery.discovery import discover_images
 from benchly.imagery.providers import (
     DiscoveredImage,
+    ProviderDelay,
     search_commons as provider_search_commons,
     search_kartaview as provider_search_kartaview,
     search_panoramax as provider_search_panoramax,
@@ -121,9 +124,12 @@ def analyze_scenes(connection: sqlite3.Connection, limit: int, deadline: float, 
     stats = {"groups": 0, "images": 0, "failed": 0, "irrelevant": 0}
     minimum_interval = 1 / max(.05, requests_per_second)
     last_image_request = 0.0
+    unreachable: Counter[str] = Counter()
     for group in groups:
         if time.monotonic() >= deadline:
             break
+        if unreachable[group["provider"]] >= 3:
+            continue
         rows = connection.execute("""
             SELECT o.*,coalesce(min(e.distance_meters),999) nearest_bench
             FROM image_observations o LEFT JOIN bench_image_evidence e ON e.image_observation_id=o.id
@@ -179,7 +185,10 @@ def analyze_scenes(connection: sqlite3.Connection, limit: int, deadline: float, 
             )
             stats["irrelevant"] += len(frames) - relevant_count
         except Exception as error:
-            mark_retry(connection, [row["id"] for row in frames], str(error))
+            # No answer, or a request to slow down, is not the picture's fault: it does not use up an attempt.
+            no_answer = isinstance(error, (urllib.error.URLError, TimeoutError, ProviderDelay)) and not isinstance(error, urllib.error.HTTPError)
+            unreachable[group["provider"]] += int(no_answer)
+            mark_retry(connection, [row["id"] for row in frames], str(error), counts=not no_answer)
             stats["failed"] += 1
         finally:
             # No image object escapes this iteration; CPython releases the byte buffers here.

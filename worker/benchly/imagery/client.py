@@ -6,6 +6,7 @@ import base64
 from io import BytesIO
 import json
 import math
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -87,8 +88,15 @@ def _request_json(url: str, *, data: Optional[bytes] = None,
     raise RuntimeError("unreachable provider retry state")
 
 
+def _public_image_url(url: str) -> str:
+    """KartaView's storage hosts resolve to a private address; its image server fetches from them for us."""
+    if re.fullmatch(r"storage\d+\.openstreetcam\.org", urllib.parse.urlsplit(url).netloc):
+        return f"https://cdn.kartaview.org/pr:sharp/{base64.urlsafe_b64encode(url.encode()).decode().rstrip('=')}"
+    return url
+
+
 def download_image(url: str) -> tuple[bytes, str]:
-    request = urllib.request.Request(url, headers={"User-Agent": "Benchly (temporary scene analysis)"})
+    request = urllib.request.Request(_public_image_url(url), headers={"User-Agent": "Benchly (temporary scene analysis)"})
     try:
         with urllib.request.urlopen(request, timeout=60) as response:
             payload = response.read(MAX_IMAGE_BYTES + 1)
