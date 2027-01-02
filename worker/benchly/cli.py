@@ -117,7 +117,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     noise = subparsers.add_parser("refresh-noise-rasters", help="Cache official road and rail noise for day and night")
     noise.add_argument("--directory", default="./data/sources")
-    noise.set_defaults(function=refresh_noise_job, uses_lock=True)
+    noise.set_defaults(function=refresh_noise_job, uses_lock=False)
 
     benchmark = subparsers.add_parser("prepare-vision-benchmark", help="Add available source strata and report independently reviewed benchmark coverage")
     _database_argument(benchmark)

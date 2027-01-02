@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import secrets
 import time
 import traceback
@@ -15,6 +16,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 EXPORT_TIMEOUT_SECONDS = 5
+# What a message may quote: the query of an address, an e-mail address, a position.
+PRIVATE = re.compile(r"(?<=[^\s])\?[^\s'\"]+|[^\s'\"<>]+@[^\s'\"<>]+|-?\d{1,3}\.\d{2,}")
 
 
 class JobTelemetry:
@@ -30,11 +33,11 @@ class JobTelemetry:
         if not self.endpoint:
             return
         ended = time.time_ns()
-        # The message stays out of logs and spans: it can quote contributed texts, URLs or coordinates.
+        # The span gets only the type. The log is useless without the message, so that goes there without private parts.
         error = type(exception).__name__ if exception else None
         fields = {"outcome": outcome, "duration_ms": (ended - self.started) // 1_000_000}
         if exception:
-            fields |= {"error": error, "stack": [f"{Path(frame.filename).name}:{frame.lineno} {frame.name}"
+            fields |= {"error": error, "error_message": PRIVATE.sub("…", str(exception))[:300], "stack": [f"{Path(frame.filename).name}:{frame.lineno} {frame.name}"
                                                   for frame in traceback.extract_tb(exception.__traceback__)]}
         self._log("error" if exception else "info", "job finished", **fields)
         try:
