@@ -27,6 +27,8 @@ COPY src/db/migrations.ts src/db/knowledge-migrations.ts ./src/db/
 RUN uv run pytest -q
 
 FROM base AS worker
+# pip and uv are only needed to build; an intruder could install tools with them.
+RUN pip uninstall --yes uv pip
 RUN groupadd --gid 1001 benchly \
     && useradd --uid 1001 --gid 1001 --home-dir /tmp --no-create-home --shell /usr/sbin/nologin benchly
 COPY --from=dependencies /project/.venv /project/.venv

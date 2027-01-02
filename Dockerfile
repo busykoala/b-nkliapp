@@ -33,6 +33,9 @@ ENV NODE_ENV=production \
     DATABASE_PATH=/data/benchly.sqlite \
     PORT=3000 \
     HOSTNAME=0.0.0.0
+# npm is only needed to build. Its own packages are the largest source of reported holes, and an intruder
+# could install tools with it.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 RUN groupadd --system --gid 1001 benchly && useradd --system --uid 1001 --gid benchly benchly && mkdir -p /data && chown benchly:benchly /data
 COPY --from=builder --chown=benchly:benchly /app/public ./public
 COPY --from=builder --chown=benchly:benchly /app/.next/standalone ./
