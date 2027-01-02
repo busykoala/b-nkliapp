@@ -11,9 +11,6 @@ spec:
         - podSelector: {}
   egress:
     - to:
-        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
-      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
-    - to:
         - namespaceSelector: {"matchLabels": {"kubernetes.io/metadata.name": "storage"}}
       ports: [{port: 3900}]
     - to:
@@ -44,3 +41,17 @@ spec:
     - fromEntities: [ingress]
       toPorts:
         - ports: [{port: "3000", protocol: TCP}]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: benchly-dns
+spec:
+  endpointSelector:
+    matchLabels: {app.kubernetes.io/instance: {{ .Release.Name }}}
+  egress:
+    # Goes through Cilium's DNS proxy, so that the log of connections names the target, not only its address.
+    - toEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: kube-system, k8s-app: kube-dns}}]
+      toPorts:
+        - ports: [{port: "53", protocol: ANY}]
+          rules: {dns: [{matchPattern: "*"}]}
